@@ -1,0 +1,8 @@
+# Base runtime remains standard-library-only; install .[mcp] for MCP checks. Reviewed tool release metadata:
+# https://pypi.org/project/ruff/0.14.6/
+# https://pypi.org/project/mypy/1.18.2/
+ruff==0.14.6
+mypy==1.18.2
+mypy_extensions==1.2.0
+pathspec==1.1.1
+typing_extensions==4.16.0

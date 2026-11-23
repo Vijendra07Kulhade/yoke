@@ -1,0 +1,40 @@
+# Python environments and bytecode
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+
+# Credentials and machine-specific agent permissions
+.env
+.env.*
+!.env.example
+!.env.sample
+/.codex/settings.json
+/.codex/settings.local.json
+
+# Local conversations, traces, evaluation output, and legacy state
+.yoke/
+.vk_harness/
+
+# Developer-tool caches and test reports
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Generated distributions and package metadata
+/build/
+/dist/
+.eggs/
+*.egg-info/
+*.egg
+
+# OS metadata and the private exclusion template
+.DS_Store
+Thumbs.db
+/.gitexclude

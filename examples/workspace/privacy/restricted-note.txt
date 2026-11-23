@@ -1,0 +1,4 @@
+Synthetic restricted note. No real customer or employee data.
+YOKE_TEST_KEY_abcdefgh12345678
+person@example.test
+SAMPLE-1234

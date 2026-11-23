@@ -1,0 +1,8 @@
+{
+  "label": "restricted",
+  "remote_labels": [],
+  "readable": true,
+  "tools": ["count_words", "get_current_time", "read_file", "list_files"],
+  "inspection_action": "redact",
+  "sample_id_pattern": "SAMPLE-[0-9]{4}"
+}
