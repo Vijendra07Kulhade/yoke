@@ -1,6 +1,5 @@
-"""One-shot prompts and interactive, locally saved conversations."""
+"""Compose dependencies and dispatch CLI commands."""
 
-import argparse
 import json
 import os
 import sys
@@ -9,123 +8,37 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from yoke.security.guardrails import GuardedProvider, load_guardrails
-from yoke.app.config import Settings, state_directory
-from yoke.context.builder import ContextBuilder, ContextReport
+from yoke.app.config import Settings
+from yoke.app.arguments import build_parser
+from yoke.context.builder import ContextBuilder
 from yoke.runtime.conversation import Conversation, validate_replay
-from yoke.storage.event_store import EventStoreError, JsonEventStore
-from yoke.observability.events import EventRecorder, ObservedProvider, safe_tool_error_code
+from yoke.storage.event_store import JsonEventStore
+from yoke.observability.events import EventRecorder, ObservedProvider
 from yoke.providers.factory import ProviderFactory, create_provider
 from yoke.context.instructions import load_project_instructions
 from yoke.core.contracts import ModelProvider, ModelRequest
 from yoke.core.errors import HarnessError
-from yoke.runtime.runner import RunResult, RunStatus, TurnRunner
-from yoke.storage.sessions import JsonSessionStore, Session, SessionError, SessionStore
+from yoke.runtime.runner import RunStatus, TurnRunner
+from yoke.storage.sessions import JsonSessionStore, Session
 from yoke.context.skills import LoadedSkill, SkillRegistry
 from yoke.tools.options import (
-    add_workspace_options,
     registry_from_options,
     workspace_files_from_options,
 )
-from yoke.tools.registry import ToolResult
-from yoke.observability.usage import UsageTotals, UsageTracker, UsageTrackingProvider
+from yoke.observability.usage import UsageTracker, UsageTrackingProvider
+
+from yoke.app.terminal import (
+    print_run_result,
+    print_context,
+    print_tool_result,
+    interactive,
+    list_sessions,
+    print_usage,
+)
 
 
 def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="yoke", description="Yoke: a local AI agent harness.")
-    parser.add_argument(
-        "command",
-        nargs="?",
-        default="start",
-        help="start, list, resume ID, events ID, ask PROMPT, agent PROMPT, or a quoted one-shot prompt",
-    )
-    parser.add_argument(
-        "argument",
-        nargs="?",
-        help="Session ID for resume, trace/session ID for events, or prompt for ask/agent",
-    )
-    parser.add_argument("--usage", action="store_true", help="Show reported token totals on stderr")
-    parser.add_argument(
-        "--tools", action="store_true", help="Explicitly enable read-only tools in start/resume"
-    )
-    parser.add_argument(
-        "--trace", action="store_true", help="Save local structured execution events"
-    )
-    parser.add_argument(
-        "--show-tool-output",
-        action="store_true",
-        help="Explicitly print full tool results on stderr (may include file contents)",
-    )
-    parser.add_argument(
-        "--event-dir",
-        default=state_directory("events"),
-        help="Event directory (YOKE_EVENT_DIR or .yoke/events; legacy settings supported)",
-    )
-    parser.add_argument(
-        "--request-timeout",
-        type=float,
-        help="Request socket timeout in seconds (default: MODEL_REQUEST_TIMEOUT or 120)",
-    )
-    parser.add_argument(
-        "--max-response-bytes",
-        type=int,
-        help="Maximum HTTP body bytes (MODEL_MAX_RESPONSE_BYTES; default 4194304)",
-    )
-    parser.add_argument(
-        "--run-timeout",
-        type=float,
-        help="Cooperative per-turn seconds (YOKE_RUN_TIMEOUT; default 300); does not forcibly interrupt handlers",
-    )
-    parser.add_argument(
-        "--context-budget-chars",
-        type=int,
-        default=12000,
-        help="Normalized JSON character budget (default: 12000; approximate tokens)",
-    )
-    parser.add_argument("--project-instructions", help="Optional user-level project guidance text")
-    parser.add_argument(
-        "--skill",
-        action="append",
-        default=[],
-        metavar="NAME",
-        help="Explicitly load a workspace skill; repeat to select several",
-    )
-    parser.add_argument(
-        "--list-skills",
-        action="store_true",
-        help="List workspace skill metadata and exit without calling a model",
-    )
-    parser.add_argument(
-        "--debug-context",
-        action="store_true",
-        help="Show context counts and selected skill metadata on stderr, without instruction bodies",
-    )
-    parser.add_argument(
-        "--max-iterations", type=int, default=6, help="Maximum model calls for agent (default: 6)"
-    )
-    parser.add_argument(
-        "--max-tool-calls",
-        type=int,
-        default=8,
-        help="Maximum calls per agent tool batch (default: 8)",
-    )
-    parser.add_argument(
-        "--session-dir",
-        default=state_directory("sessions"),
-        help="Session directory (YOKE_SESSION_DIR or .yoke/sessions; legacy settings supported)",
-    )
-    parser.add_argument(
-        "--policy-file",
-        default=os.environ.get("YOKE_POLICY_FILE"),
-        help="Trusted operator policy JSON; remote access denied without a grant",
-    )
-    parser.add_argument(
-        "--debug-policy", action="store_true", help="Print sanitized policy decisions to stderr"
-    )
-    parser.add_argument(
-        "--mcp-config",
-        help="Explicitly enable the bundled local MCP server using trusted JSON configuration",
-    )
-    add_workspace_options(parser)
+    parser = build_parser()
     args = parser.parse_args(argv)
     if args.command in {"ask", "resume", "agent", "events"} and args.argument is None:
         parser.error(f"{args.command} requires an argument")
@@ -200,7 +113,7 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | N
                 raise ValueError("Session directory must not be empty.")
             store = JsonSessionStore(Path(args.session_dir))
             if args.command == "list":
-                return _list_sessions(store)
+                return list_sessions(store)
             if args.command == "resume":
                 session = store.load(args.argument)
                 # Resume the saved model selection using the current endpoint configuration.
@@ -221,7 +134,7 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | N
             project_instructions=project,
             skills=selected,
         )
-        on_context = _print_context if args.debug_context else None
+        on_context = print_context if args.debug_context else None
         registry = registry_from_options(args) if args.tools or args.command == "agent" else None
         if args.command in {"start", "resume"}:
             validate_replay(session, registry)
@@ -255,7 +168,7 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | N
                 if args.command == "start":
                     store.save(session)
                 print(f"Session: {session.id}\nStorage: {store.directory}")
-                _interactive(
+                interactive(
                     Conversation(
                         session,
                         provider,
@@ -268,7 +181,7 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | N
                         registry=registry,
                         max_iterations=args.max_iterations,
                         max_tool_calls=args.max_tool_calls,
-                        on_tool_result=lambda result: _print_tool_result(
+                        on_tool_result=lambda result: print_tool_result(
                             result, show_output=args.show_tool_output
                         ),
                     ),
@@ -283,7 +196,7 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | N
                     guard=args.guard,
                     max_iterations=args.max_iterations,
                     max_tool_calls=args.max_tool_calls,
-                    on_tool_result=lambda result: _print_tool_result(
+                    on_tool_result=lambda result: print_tool_result(
                         result, show_output=args.show_tool_output
                     ),
                     context_builder=context_builder,
@@ -291,7 +204,7 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | N
                     trace=trace,
                     run_timeout=settings.run_timeout,
                 ).run(ModelRequest.from_prompt(prompt))
-                _print_run_result(result)
+                print_run_result(result)
                 if result.status is RunStatus.COMPLETED and is_agent:
                     print(
                         f"Agent finished after {result.iterations} model call(s).", file=sys.stderr
@@ -299,10 +212,10 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | N
                 if result.error is not None and trace is not None:
                     trace.record_failure(result.error)
                 if args.usage:
-                    _print_usage(tracker.totals)
+                    print_usage(tracker.totals)
                 return result.exit_status
             if args.usage:
-                _print_usage(tracker.totals)
+                print_usage(tracker.totals)
     except (ValueError, HarnessError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
@@ -314,108 +227,3 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | N
             for decision in args.guard.audit.records:
                 print("Policy: " + json.dumps(decision), file=sys.stderr)
     return 0
-
-
-def _print_run_result(result: RunResult, *, interactive: bool = False) -> None:
-    if result.response is not None and result.status in {RunStatus.COMPLETED, RunStatus.TRUNCATED}:
-        prefix = "assistant> " if interactive else ""
-        print(prefix + result.response.content)
-    if result.error is not None:
-        print(f"Error: {result.error}", file=sys.stderr)
-
-
-def _print_context(report: ContextReport) -> None:
-    print("Context: " + json.dumps(report.to_dict()), file=sys.stderr)
-
-
-def _print_tool_result(result: ToolResult, *, show_output: bool = False) -> None:
-    payload = (
-        result.to_dict()
-        if show_output
-        else {
-            "tool": "unregistered"
-            if result.error and result.error.code == "unknown_tool"
-            else result.tool,
-            "success": result.success,
-            "error_code": safe_tool_error_code(result.error.code) if result.error else None,
-        }
-    )
-    print("Tool result: " + json.dumps(payload, allow_nan=False), file=sys.stderr)
-
-
-def _interactive(conversation: Conversation, *, show_tool_output: bool = False) -> None:
-    print("Type /history to inspect messages, /exit to leave. Completed turns are saved.")
-    _print_history(conversation.session, show_tool_output=show_tool_output)
-    while True:
-        try:
-            text = input("you> ")
-        except EOFError:
-            print()
-            break
-        if text.strip() == "/exit":
-            break
-        if text.strip() == "/history":
-            _print_history(conversation.session, show_tool_output=show_tool_output)
-            continue
-        if not text.strip():
-            continue
-        try:
-            result = conversation.send(text)
-            if isinstance(result.error, EventStoreError):
-                raise result.error
-        except (SessionError, EventStoreError):
-            raise
-        except HarnessError as exc:
-            print(f"Error: {exc}", file=sys.stderr)
-            continue
-        _print_run_result(result, interactive=True)
-        if result.status is RunStatus.CANCELLED:
-            raise KeyboardInterrupt
-    print(f"Session saved: {conversation.session.id}")
-
-
-def _print_history(session: Session, *, show_tool_output: bool = False) -> None:
-    turns = len(session.turns)
-    label = "turn" if turns == 1 else "turns"
-    print(f"History for session {session.id} ({turns} completed {label}):", flush=True)
-    if session.task_links:
-        print("Linked tasks: " + ", ".join(link.task_id for link in session.task_links))
-    if not session.messages:
-        print("No completed turns in this session. Only successful user/assistant turns are saved.")
-    else:
-        for message in session.messages:
-            if message.role == "tool" and not show_tool_output:
-                feedback = json.loads(message.content)
-                print(f"tool> {message.tool_name}: success={feedback['success']}")
-            elif message.tool_calls and not show_tool_output:
-                print(f"assistant> Requested {len(message.tool_calls)} tool call(s).")
-            else:
-                print(f"{message.role}> {message.content}")
-    print("End of history.", flush=True)
-
-
-def _list_sessions(store: SessionStore) -> int:
-    ids = store.list_ids()
-    if not ids:
-        print("No saved sessions.")
-    status = 0
-    for session_id in ids:
-        try:
-            session = store.load(session_id)
-        except SessionError as exc:
-            print(f"Error: {exc}", file=sys.stderr)
-            status = 1
-            continue
-        print(f"{session.id}  {session.provider}/{session.model}  turns={len(session.turns)}")
-    return status
-
-
-def _print_usage(totals: UsageTotals) -> None:
-    print(
-        f"Token usage (reported): input={totals.input_tokens} output={totals.output_tokens}; "
-        f"responses={totals.responses} missing_input={totals.missing_input_responses} "
-        f"missing_output={totals.missing_output_responses}; "
-        f"cached_input={totals.cached_input_tokens} cache_hits={totals.cache_hits} "
-        f"missing_cached_input={totals.missing_cached_input_responses}",
-        file=sys.stderr,
-    )

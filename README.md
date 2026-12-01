@@ -13,6 +13,11 @@ Implementation lives in `src/yoke/`, grouped into `app`, `core`, `runtime`,
 live in `examples/`. See the [package map](docs/architecture.md#package-map) for
 responsibilities and [import migration](docs/migrations.md#package-organization).
 
+For code changes, start with `app/cli.py` for command composition,
+`app/arguments.py` for options, and `app/terminal.py` for terminal interaction.
+The agent loop lives in `runtime/runner.py`; Ollama request/response translation
+lives in `providers/ollama.py` behind the shared `ModelProvider` interface.
+
 ## Quick start
 
 Run from the project root with a Python 3.11+ environment:

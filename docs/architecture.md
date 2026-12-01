@@ -70,6 +70,27 @@ flowchart TD
     Runner --> Events[Metadata execution events]
 ```
 
+## CLI ownership
+
+The application separates three responsibilities:
+
+- `app/arguments.py` builds the parser and resolves invocation-time defaults.
+- `app/cli.py` validates command combinations, composes providers, context, tools,
+  tracing and stores, and dispatches commands.
+- `app/terminal.py` renders results, history, usage and tool feedback, and owns the
+  interactive input loop. It receives an already configured `Conversation`.
+
+Argument and terminal modules do not import the CLI composition entry point.
+Terminal code does not construct model adapters or choose routing, policy or
+context settings. The existing provider-factory injection remains at `main`.
+This keeps CLI presentation changes separate from model/runtime wiring without
+introducing another execution path or a dependency-injection framework.
+
+Parser construction stays per invocation: environment settings and state-directory
+fallbacks must not freeze at import time. Output, exit codes, trace failure handling
+and completed-turn persistence retain their existing behavior, covered by the
+CLI and integration tests.
+
 ## Contracts and errors
 
 `core/contracts.py` owns provider-neutral message, response, usage, tool metadata, and
