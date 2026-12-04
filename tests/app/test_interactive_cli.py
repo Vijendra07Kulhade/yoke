@@ -7,7 +7,8 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from yoke.app.cli import main
-from yoke.provider import Message, ModelError, ModelResponse
+from yoke.context.builder import ContextBuilder
+from yoke.provider import Message, ModelError, ModelRequest, ModelResponse
 from yoke.providers.fake import FakeProvider
 from yoke.storage.sessions import JsonSessionStore, Session, SessionError
 
@@ -124,20 +125,29 @@ class InteractiveCliTests(unittest.TestCase):
         self.assertEqual(self.store.load(session.id), session)
 
     def test_history_shows_all_saved_turns_after_active_context_trimming(self):
+        questions = (
+            "Remember that my project is Atlas. Reply with OK only.",
+            "What is my project called?",
+        )
+        budget = max(
+            ContextBuilder().build(ModelRequest.from_prompt(question)).report.used_characters
+            for question in questions
+        )
         provider = FakeProvider(
             [ModelResponse("OK", "model", "fake"), ModelResponse("Unknown", "model", "fake")]
         )
-        status, output, _, _ = self.run_cli(
-            ["--context-budget-chars", "500", "start"],
+        status, output, error, _ = self.run_cli(
+            ["--context-budget-chars", str(budget), "start"],
             provider,
             [
-                "Remember that my project is Atlas. Reply with OK only.",
-                "What is my project called?",
+                *questions,
                 "/history",
                 "/exit",
             ],
         )
         self.assertEqual(status, 0)
+        self.assertEqual(error, "")
+        self.assertEqual(len(provider.requests), 2)
         self.assertEqual(len(provider.requests[1].messages), 2)
         self.assertIn("user> Remember that my project is Atlas.", output)
         self.assertIn("assistant> OK", output)
