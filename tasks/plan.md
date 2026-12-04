@@ -1,6 +1,152 @@
 # Yoke implementation plan
 
-Status: implemented and locally verified, 2026-11-22.
+Status: lessons 1–19 implemented and locally verified; final learner validation pending (2026-11-29).
+
+## Lesson 19 and final end-to-end documentation
+
+Sources: `.codex/prompts/lesson_19.md`, `.codex/prompts/final_lesson.md`; learner
+requested Docker implementation followed by a final account of the full build.
+Teach images/containers, reproducibility, input binds/state volumes, container
+localhost, OS-specific host Ollama access, secret exclusion and isolation limits.
+Learner correctly identified the mounted state volume as the recovery location
+after container replacement. Use host networking where supported instead of weakening
+the existing loopback-only Ollama policy; do not change daemon settings automatically.
+
+Add a digest-pinned multi-stage Dockerfile, allowlisted build context, installed wheel,
+non-root runtime and private persistent paths. Supply side-effect-free fake health
+checks and a fake-provider/session smoke that reads actual mounted input, checks
+EROFS without writing bytes, and reloads a dedicated session. Build/run the actual
+image locally with no runtime networking, dropped capabilities, read-only root/input
+and persistent state. Verify a new container increments the existing completed turn.
+
+Compose a final fake-external-service exercise through existing task, knowledge,
+workspace/MCP, routing, event, session and backup interfaces. Preserve source hashes,
+show citations/denials and whether data left the machine, and verify restored session/
+task references without claiming tracker recovery. Keep synthetic fixtures outside
+private `.yoke` ancestors so model file policy remains intact; add a regression for
+the default CLI location. Beads/Jira stay deferred rather than inventing an integration.
+
+Write lesson 19 guidance and a consolidated repository guide covering lessons 0–19,
+actual module/dependency/state ownership, a request trace, real versus fake components,
+commands, evidence and limitations. Use official Docker sources for platform guidance.
+Do not deploy a centralized service or claim live host-model verification without
+configuration. Preserve earlier lesson work and stop for learner validation.
+
+Final verification: 416 tests pass, plus lint/format, mypy, compilation, CLI help,
+documentation links and scripted evaluation. The actual Docker build, non-root/read-only
+offline checks and replacement-container persistence passed. Local/fake-gateway final
+workflows completed and remote denial produced zero provider calls. End-to-end build
+documentation is written; real Ollama/enterprise/tracker validation remains explicit
+future configured work rather than an implementation claim.
+
+## Lesson 18 — explicit local and enterprise model routing
+
+Source: `.codex/prompts/lesson_18.md`. Inspect existing Ollama loopback/tool probing,
+gateway origin/auth/tool gates, processing policy, context assembly and trace schema.
+Teach routing versus user intent/permission/capability, silent-fallback exposure,
+model/context/tool/latency/reliability differences, and trusted production classification
+and entitlements. Model self-classification and filenames confer no processing grant.
+
+Implement immutable `ModelRoute` declarations and `ModelRouter` behind ModelProvider,
+with fixed local/enterprise selection, local default, current deterministic egress
+policy, pre-dispatch tool/context checks, one lazily constructed adapter, no fallback
+or retry, and sanitized selection/denial/failure events. Reuse guarded input/output,
+the provider factory and one canonical normalized-context measure. Add trusted bounded
+JSON configuration and CLI selection while preserving legacy provider settings and
+saved session provider/model bindings. Keep credentials/grants separate from routes.
+
+Verify local selection, permitted/denied enterprise, restricted labels, outages without
+fallback, missing tools/context capacity, policy revocation, event/audit safety and
+configuration/resume behavior. Demonstrate the same synthetic tool task via a local
+fake and real gateway adapter with injected fake transport, then deny remote processing
+with zero adapter calls and inspect persisted events. No live model, production
+classifier/identity/entitlement service, cost/latency optimizer, automatic retry/fallback,
+new dependency or session-format change is introduced. Stop before lesson 19 for validation.
+
+Verified 2026-11-29: 409 offline tests pass, plus lint/format, mypy, compilation,
+CLI help, documentation links, scripted evaluation, offline routing demo and actual
+CLI inspection of the three saved traces. Learner understanding/exercise validation
+remains pending; no production inference or entitlements were verified.
+
+## Lesson 17 — explicit local backup and recovery
+
+Source: `.codex/prompts/lesson_17.md`. Teach backup/checkpoint/version-control
+distinctions, RPO/RTO, paused-writer consistency, path-based secret exclusions,
+task-reference versus external-system recovery, and why archive success does not
+prove restoration. Learner correctly distinguished a restored reference from recovery
+of the external tracker database. Stop for exercise validation before lesson 18.
+
+Inspect existing environment/configuration, session V1/V2/V3 state, task references,
+JSONL events versus in-memory audit, workspace skills/code, and credential boundaries.
+Implement trusted maintenance CLI commands with explicit root/includes and additional
+secret exclusions. Reuse descriptor walking with a dedicated backup scope, not a
+model-facing read permission expansion. Exclude known credentials and operational/
+external stores, require operator quiescence, bound reads and inventories, detect
+changes, and record timestamps/checksums/selection/skips/scope in a versioned manifest.
+
+Validate strict stored-ZIP membership, schemas, paths, links, sizes, CRCs and hashes
+before creating a restore destination. Refuse existing archive/destination paths and
+archive output within the source root. Restore exclusively into a new private tree,
+without executing contents or restoring source permissions. Report partial-restore
+failure; never silently merge. No encryption, scheduling, retention, cloud upload,
+credential restoration or consistent external Beads capture is implemented.
+
+Exercise a synthetic completed session/task link, trace, skill, policy/code and absent
+sample credential; verify restored bytes and usability and continue a scripted session.
+Run scoped security/failure tests and repository-wide quality gates. Preserve lesson
+15/16 working-tree changes and existing session/event formats.
+
+Verified 2026-11-26: 390 offline tests pass, plus lint/format, mypy, compilation,
+CLI help, local documentation links, scripted evaluation and the usable-state recovery
+drill. The understanding check passed; learner exercise validation remains pending.
+
+## Lesson 16 — controlled existing-text workspace edits
+
+Source: `.codex/prompts/lesson_16.md`. The learner specifically requested teaching
+alongside implementation. Explain proposal/application separation, unified diffs,
+trusted CLI approval versus model text, stale-preview preconditions, descriptor
+boundary checks, atomic replacement, and local/platform limitations in conversation
+and in the lesson guide. Add a disposable rejection/approval/event exercise and an
+understanding check; stop for validation before lesson 17.
+
+Use `WorkspaceEdits` separately from model tool dispatch. Reuse read policy and bounded
+descriptor access, inspect source/replacement/path, bind proposals to bytes and file/
+parent identity, and reject traversal, symlinks, private paths, hard links and nontext.
+Keep writes disabled by default. The `edit` CLI reads an explicit workspace draft,
+shows the exact proposal, and requires both --allow-writes and the answer apply.
+Revalidate before staged same-directory replacement; sync and report uncertain
+post-replacement outcomes without retry. Record content-free events for each lifecycle
+stage using the existing event store. Keep old traces readable and sessions unchanged.
+
+No shell, arbitrary execution, model-callable write tool, Git push, PR, deployment,
+new-file feature or new dependency is part of this lesson. Preserve the existing
+lesson 15 working-tree changes. Verify with temporary workspaces, real CLI subprocess
+demonstration, full offline tests, quality gates, and documentation checks.
+
+Verified 2026-11-26: 372 offline tests pass, along with lint/format, mypy, compilation,
+CLI help, local documentation links, scripted evaluation and the real CLI demo.
+Learner answered the stale-preview check correctly; exercise validation remains pending.
+
+## Lesson 15 — read-only Markdown knowledge retrieval
+
+Source: `.codex/prompts/lesson_15.md`. Implemented with a typed `KnowledgeStore`
+boundary and one explicitly selected local Markdown vault. Reuse guarded workspace
+I/O for source authorization, descriptor-relative access, bounded reads, and inspection.
+Rank name/content keyword matches, select one bounded chunk per note, and retain
+relative paths, source lines, and scores. Freeze retrieval once per turn and inject
+excerpts as untrusted evidence within the existing overall context budget.
+
+CLI `--vault-root` opts in for ask/agent/start/resume independently of workspace tools.
+Do not persist a vault selection or injected evidence as separate session fields.
+Provide three synthetic notes, an offline cited-answer demo, and a guide teaching
+task/session/knowledge distinctions, RAG, keyword versus vector search, chunking,
+provenance, privacy, and relevance/citation validation limits. Keep embeddings,
+database/cloud integrations, vault writes, and unconfigured scanning out of scope.
+Stop after this lesson for learner validation; lesson 16 is not authorized here.
+
+Verified 2026-11-26: all 352 tests pass (338 baseline plus 14 new cases), along with
+lint/format, mypy, compilation, CLI help, local documentation links, scripted
+evaluation, and the offline knowledge demo. Live relevance/citation validation is pending.
 
 ## Package organization — 2026-11-23
 

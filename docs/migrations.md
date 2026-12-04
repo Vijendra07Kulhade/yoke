@@ -155,3 +155,27 @@ Tests are grouped by responsibility under `tests/`; discovery remains
 `python -m unittest discover -s tests -v`. Lint/compile targets now use `src`, and
 mypy uses `src/yoke`. Demos still run from the checkout as `python -m examples.NAME`
 after installation. Shared synthetic gateway builders moved to `tests.support`.
+
+## Lesson 16 edit events
+
+Execution events add optional `proposal_id` and the `edit` entry point with
+`edit_proposed`, `edit_approved`, `edit_rejected`, `edit_applied`, and `edit_failed`.
+Old events without `proposal_id` remain readable (the value defaults to null).
+Older readers may reject new event fields/types. Session formats remain unchanged;
+proposals and approvals are not saved or replayed through sessions. Existing tool
+policy stays read-only. Workspace editing uses the explicit CLI `edit` command and
+its separate write-policy opt-in and per-proposal approval.
+
+## Lesson 18 route configuration and events
+
+The CLI composes model adapters through `ModelRouter`. Existing provider/model
+environment settings remain supported; a trusted `--routing-config` file supplies
+explicit route settings instead, with local as the default for new commands. Resume
+retains its saved provider/model and rejects conflicting route configuration. Existing
+session versions remain unchanged; route capability files, labels/grants, endpoints
+and credentials are not persisted into a session.
+
+Execution events add optional `route_name` (`local`/`enterprise`) and `route_selected`,
+`route_denied`, `route_failed` types. Old events without this field remain readable;
+older software may reject new fields/types. Routing is metadata only: no request text,
+model name, endpoint or credential is recorded. See [lesson 18](lesson-18-routing.md).

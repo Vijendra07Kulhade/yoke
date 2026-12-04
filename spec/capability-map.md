@@ -2,6 +2,11 @@
 
 Status: implemented, 2026-11-22. See [implementation evidence](../tasks/todo.md).
 
+This document records the earlier reliability scope and its historical baseline.
+Later lessons add gateway/policy/MCP/tasks, knowledge, approved edits, backup/routing
+and Docker packaging. See [the end-to-end guide](../docs/end-to-end-harness.md) for
+the consolidated current implementation and its verification/production limits.
+
 ## Objective and baseline
 
 Make ordinary local agent runs finish predictably, distinguish partial output from

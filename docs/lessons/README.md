@@ -1,3 +1,179 @@
+# Learning guides
+
+These walkthroughs are for contributors exploring the implementation. Run demo
+commands from the repository root. End users can start with the
+[Yoke README](../../README.md).
+
+## Lesson 11: enterprise LLM gateway adapter
+
+A gateway adapter translates the shared model interface to a remote API. Lesson 11
+adds an OpenAI-compatible, non-streaming Chat Completions subset behind the existing
+provider factory. Ollama remains the default; there is no fallback to a remote model.
+
+```text
+CLI → provider factory → observed/tracked GatewayProvider → HTTPS transport → gateway
+                              ↓ normalized ModelResponse
+                       existing runner and tool policy
+```
+
+The existing runner, context, tools, sessions, usage, and transport are reused.
+The gateway owns API translation, bearer authentication, approved destinations, and
+safe failures. Gateway authentication does not authorize a local tool operation.
+The revised [lesson 11 guide](../lesson-11-gateway.md) explains the sample contract,
+credential-provider interface, identity concepts, and real integration checklist.
+
+First run the entirely offline fake-service exercise:
+
+```bash
+python -m examples.gateway_demo
+python -m examples.gateway_demo --scenario unauthorized
+python -m examples.gateway_demo --scenario forbidden
+python -m examples.gateway_demo --scenario expired
+python -m examples.gateway_demo --scenario rate-limit
+python -m examples.gateway_demo --scenario malformed
+python -m examples.gateway_demo --scenario timeout
+python -m yoke --event-dir .yoke/lesson11-demo/events events TRACE_ID
+```
+
+Success reports `3 words.`, two model calls, one real compute-tool call, and exit 0.
+Failure scenarios exit 1 with fixed error codes and no retry. Unauthorized (401) and
+forbidden (403) are distinct; known expired credentials fail before any HTTP attempt.
+Other failures make one attempt. Add `--show-redacted-headers` to display masked values.
+Each run prints a trace ID. These exercises simulate the service without networking.
+
+For a real gateway, replace the example destination and model with approved values
+from your organization's API documentation. The base URL includes any API prefix;
+Yoke appends `/chat/completions` without assuming `/v1`. Enter the credential on the
+silent `read` line and press Enter; do not put a real token into a command or source file.
+
+```bash
+export MODEL_PROVIDER=gateway
+export MODEL_NAME=YOUR_GATEWAY_MODEL
+export MODEL_BASE_URL='https://gateway.company.example/v1'
+export GATEWAY_ALLOWED_ORIGINS='https://gateway.company.example'
+export GATEWAY_SUPPORTS_TOOLS=0
+# Optional, if required by the documented gateway contract:
+export GATEWAY_HEADERS_JSON='{"X-Tenant-ID":"approved-synthetic-tenant"}'
+read -rs GATEWAY_API_KEY
+export GATEWAY_API_KEY
+python -m yoke --trace --usage ask "Reply with a short greeting."
+```
+
+Expected: an answer on stdout, usage on stderr when reported, and a metadata trace.
+Missing token, unapproved origin, or non-HTTPS URL fails before transport. Origins
+are comma-separated exact HTTPS origins; no wildcards, URL credentials, query strings,
+or fragments are accepted. Paths use unencoded letters, digits, `_`, `-`, `.`, and `/`,
+with no dot segments. Default HTTPS certificate verification stays enabled.
+
+Only after confirming tool support for the gateway and selected model:
+
+```bash
+export GATEWAY_SUPPORTS_TOOLS=1
+python -m yoke --trace agent "Use count_words on 'one two three', then report the count."
+```
+
+Explicit gateway selection can send the assembled context, including selected
+guidance and permitted tool results, outside the laptop. Credentials are added only
+as an HTTP header; they are not automatically inserted into prompts, saved sessions,
+or events. Private network gateways may be explicitly approved, but origin checks
+are not OS egress controls or a defense against a compromised Python process.
+Resuming a saved gateway session retains its gateway provider/model selection and
+requires the current approved endpoint and credential; they are not restored from disk.
+
+No enterprise gateway was supplied or contacted for validation. SSO/OIDC refresh,
+mTLS, custom CA/proxy configuration, tenant authorization, centralized audit, and
+real gateway routing remain infrastructure-specific work. No dependency was added.
+Environment credentials are read per request; injected providers can supply short-lived
+credentials with expiry metadata. All diagnostic header values are masked.
+See [lesson notes](../learning-notes.md) for the API subset, trust boundaries, and
+validation status. To return to local operation, select `MODEL_PROVIDER=ollama`,
+restore the local `MODEL_NAME`/`MODEL_BASE_URL`, and unset `GATEWAY_API_KEY`.
+
+## Lesson 12: guardrails and privacy
+
+The CLI now applies local policy, synthetic data inspection, and sanitized decision
+records. Remote model calls require a label grant in a trusted `--policy-file PATH`
+(or `YOKE_POLICY_FILE`); restricted data is denied remotely. Local Ollama remains the
+default. These grants supplement gateway endpoint and credential configuration.
+
+```bash
+python -m examples.guardrails_demo --scenario remote-restricted
+python -m examples.guardrails_demo --scenario redact
+python -m examples.guardrails_demo --scenario unavailable
+```
+
+These exercises use fake providers and synthetic data without network calls. Add
+`--debug-policy` to CLI runs to inspect sanitized decisions. See the
+[lesson 12 guide](../lesson-12-guardrails.md) for policy configuration, every
+inspection boundary, prompt-injection exercises, storage/retention limits, and
+production gaps. Identity and classification are tutorial configuration, not SSO.
+
+## Lesson 13: local MCP tools
+
+Install `python -m pip install -e '.[mcp]'`, then run `python -m examples.mcp_demo`.
+The [lesson 13 guide](../lesson-13-mcp.md) covers explicit configuration, the
+bundled read-only server, policy enforcement, and the `--deny` exercise.
+
+## Lesson 14: pluggable task tracking
+
+Run `.venv/bin/python -m examples.tasks_demo` for the in-memory task/link/resume
+exercise. See [lesson 14](../lesson-14-tasks.md) for approval rules and the adapter
+factory for Beads, Jira, or another tracker. Concrete integrations are deferred.
+
+## Lesson 15: Markdown knowledge retrieval
+
+Run `.venv/bin/python -m examples.knowledge_demo` for an offline retrieval and
+citation exercise. Add `--vault-root PATH` to `ask`, `agent`, `start`, or `resume`
+to search one explicitly selected read-only Markdown vault. Retrieved excerpts
+carry note paths and line ranges and are labeled untrusted in bounded context.
+See [lesson 15](../lesson-15-knowledge.md) for limits, privacy, and validation.
+
+## Lesson 16: controlled workspace edits
+
+Run `.venv/bin/python -m examples.edits_demo` to reject and then approve a README
+change in a disposable workspace, inspecting the resulting files and audit events.
+`yoke --workspace-root PATH --replacement-file draft.txt edit README.md` previews
+an existing-text change. Add `--allow-writes` to permit application after typing
+`apply` at the approval prompt. Changed targets invalidate the proposal. See the
+[lesson 16 teaching guide](../lesson-16-edits.md) for the diff walkthrough,
+preconditions, atomic replacement, trust boundaries, and practice exercises.
+
+## Lesson 17: backup and recovery
+
+Run `.venv/bin/python -m examples.backup_demo` to back up synthetic sessions, task
+references, events, skills and configuration, restore into a new directory, verify
+usable state, and confirm a sample credential is absent. `backup` requires an explicit
+`--backup-root`, repeated `--include` paths and `--quiesced`; `--exclude-secret` adds
+secret paths to the built-in exclusions. `verify-backup ARCHIVE` validates without
+restoring, and `--restore-dir NEW_DIRECTORY restore ARCHIVE` refuses overwrites.
+See [lesson 17](../lesson-17-backups.md) for RPO/RTO, consistency, scope, and drills.
+
+## Lesson 18: explicit model routing
+
+Run `.venv/bin/python -m examples.routing_demo` for lesson 18's offline local/fake-gateway
+routing and denial exercise. For configured models, `--routing-config PATH` supplies
+trusted local/enterprise capabilities and `--route local|enterprise` selects explicitly.
+Local is the route-file default; enterprise processing still needs the current trusted
+policy grant and approved gateway configuration. No silent fallback is performed.
+See [lesson 18](../lesson-18-routing.md) for teaching, configuration and trace inspection.
+
+## Lesson 19: Docker and final integration
+
+Build with `docker build --tag yoke:lesson19 .`. The image runs as UID 10001 with
+read-only workspace input and persistent session/event paths under `/state`.
+Follow [lesson 19](../lesson-19-docker.md) for the offline fake-provider health
+check, replacement-container persistence test and OS-specific host Ollama setup.
+No credentials or model weights are included, and no privileged mode is used.
+
+Run `.venv/bin/python -m examples.final_evaluation` for the combined task-link,
+selected-vault retrieval, permitted repository/MCP reads, routing, sanitized events,
+completed-session persistence and backup/restore exercise. External task/model/MCP
+services are fake; local harness boundaries are real. See the
+[final walkthrough](../end-to-end-harness.md#run-the-combined-final-exercise).
+
+
+---
+
 # Historical harness lessons
 
 This is the original pre-Yoke lesson README. Commands use the former package name.

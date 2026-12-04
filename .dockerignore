@@ -1,0 +1,31 @@
+# Build-context allowlist. Runtime data, host configuration and docs/tests are absent.
+**
+!Dockerfile
+!pyproject.toml
+!README.md
+!LICENSE
+!src/
+!src/**
+!docker/
+!docker/workspace/
+!docker/workspace/**
+# Keep excluded artifacts out even if they appear beneath an allowed tree.
+**/__pycache__/**
+**/*.py[cod]
+**/.env*
+**/.git/**
+**/.aws/**
+**/.ssh/**
+**/.codex/**
+**/.agents/**
+**/.yoke/**
+**/.vk_harness/**
+**/.venv/**
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.gguf
+**/*.safetensors
+**/credentials.json
+**/secrets.json

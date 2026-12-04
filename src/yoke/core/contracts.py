@@ -209,6 +209,22 @@ class ModelRequest:
     def from_prompt(cls, prompt: str, *, tools: Sequence[ToolDefinition] = ()) -> "ModelRequest":
         return cls((Message("user", prompt),), tools=tools)
 
+    @property
+    def normalized_characters(self) -> int:
+        """Shared context/routing bound, independent of provider wire/token encoding."""
+        return len(
+            json.dumps(
+                {
+                    "messages": [asdict(message) for message in self.messages],
+                    "tools": [tool.schema() for tool in self.tools],
+                },
+                ensure_ascii=False,
+                allow_nan=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+        )
+
 
 class FinishReason(StrEnum):
     """Shared completion categories; adapters map provider-specific reasons."""

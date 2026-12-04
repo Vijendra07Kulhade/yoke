@@ -9,12 +9,14 @@ __pycache__/
 .env.*
 !.env.example
 !.env.sample
-/.codex/settings.json
-/.codex/settings.local.json
+/.codex/
+/.agents/
+/skills-lock.json
 
 # Local conversations, traces, evaluation output, and legacy state
 .yoke/
 .vk_harness/
+/final-evaluations/
 
 # Developer-tool caches and test reports
 .mypy_cache/

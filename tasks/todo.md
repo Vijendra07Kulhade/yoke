@@ -1,5 +1,142 @@
 # Yoke implementation progress
 
+## Lesson 19 — Docker and final integration/build documentation
+
+- [x] Teach image/container/volume distinctions, reproducibility, localhost and secret/isolation limits.
+- [x] Build a digest-pinned multi-stage image with an allowlisted context and non-root installed CLI.
+- [x] Separate read-only workspace input from private persistent session/event paths.
+- [x] Add offline health/runtime checks and safe EROFS mount verification without writing bytes.
+- [x] Build/run the actual Linux/arm64 image and verify UID 10001 and private directory modes.
+- [x] Verify a replacement container reloads the same session and advances turns 1 → 2 with new traces.
+- [x] Document Linux/Desktop host-network Ollama setup while preserving loopback-only adapter policy.
+- [x] Run combined local/fake-gateway/remote-denial scenarios with task links, knowledge, source reads,
+  MCP/tool policy, sanitized events, complete sessions and validated backup/restore.
+- [x] Verify source hashes are unchanged and task links restore without claiming external tracker recovery.
+- [x] Add default fixture-location regression and protect generated private exercise trees from Git/build context.
+- [x] Write the lesson guide and consolidated end-to-end build/operation/limitations documentation.
+- [x] Learner answered that state must live on the reused persistent volume.
+
+Baseline: 409 tests pass. Docker was available through the local approved daemon;
+the real image and fake-provider checks were executed. No explicit current local
+model was configured, so host-Ollama inference was documented, not claimed as run.
+No real gateway, tracker, secret or model weights were used; no centralized service
+or cloud deployment was created. Final learner exercise validation remains pending.
+
+Verified 2026-11-29: **416 offline tests pass** (409 baseline plus 3 smoke/4 combined
+exercise tests). Ruff lint/format (156 files), mypy (70 source modules), compilation,
+CLI help, 33-document local link checks and all five scripted evaluation cases pass.
+Actual Docker build, offline health/permission inspection and replacement-container
+persistence/read-only checks pass. Local/fake-gateway final runs complete with cited
+sources, unchanged source hashes, expected denials and restored sessions/task links;
+remote-denied run exits 1 with zero provider calls and no completed turn. The image
+is retained locally as yoke:lesson19, with dedicated synthetic validation state volumes.
+Earlier lessons/tests remain intact; no live inference or real tracker recovery is claimed.
+
+## Lesson 18 — local and enterprise model routing
+
+- [x] Inspect/reuse Ollama, gateway, processing policy, context accounting and trace contracts.
+- [x] Teach user selection versus policy/capability and silent-fallback remote exposure.
+- [x] Add typed model routes and a deterministic router with local default and no fallback.
+- [x] Check current remote policy, required tools and complete normalized context before dispatch.
+- [x] Keep input/output inspection, adapter checks, tool policy and trusted grants independent.
+- [x] Add explicit bounded route/capability JSON and CLI selection, preserving legacy settings.
+- [x] Preserve saved provider/model on resume and refuse conflicting route/model changes.
+- [x] Record sanitized route selection/denial/failure and fail before dispatch on audit errors.
+- [x] Test allowed/denied enterprise, local outage, required capability, context, revocation,
+  factory/config errors and privacy without real services.
+- [x] Demonstrate identical local/fake-gateway task, remote denial and persisted event inspection.
+- [x] Explain production classification/entitlement gaps and future cost/latency policy work.
+
+Baseline: 390 tests pass, including all lesson 15–17 work. The routing demo uses only
+synthetic data, scripted local responses and an injected fake gateway transport.
+No real model service or enterprise identity/classification service was contacted.
+Learner understanding/exercise validation remains pending; stop before lesson 19.
+
+Verified 2026-11-29: **409 offline tests pass** (390 baseline plus 19 new routing/
+configuration/CLI cases). Ruff lint/format (152 files), mypy (69 source modules),
+compilation, CLI help, local documentation links and all five scripted evaluation
+cases pass. The actual offline routing demo and CLI inspection of its saved traces
+pass: local and fake gateway each execute one count tool and answer 3 words; denied
+enterprise constructs no adapter and makes no HTTP/tool calls. No existing tests were
+disabled, and lesson 15–17 changes remain intact. No live model, real gateway, new
+dependency, automatic fallback or production classification claim was introduced.
+
+## Lesson 17 — backup, restore and recovery drill
+
+- [x] Teach backup/checkpoint/version control, RPO/RTO and recovery verification.
+- [x] Inspect configuration, sessions, links, events/audit, skills, code and secret boundaries.
+- [x] Add explicit root/includes and built-in/additional secret exclusions with scope reporting.
+- [x] Require paused-writer confirmation; bounded reads and re-inventory detect changes.
+- [x] Add versioned manifest, timestamps, source metadata, checksums, exclusions and skipped paths.
+- [x] Validate archive members, CRCs/checksums, path/link/collision/schema and resource boundaries.
+- [x] Refuse overwrite; validate fully before creating a new private restore directory.
+- [x] Add backup/verify-backup/restore CLI without model configuration or new model tools.
+- [x] Test roundtrip, secret exclusion, checksums, corruption, malicious paths, existing destinations,
+  source changes, limits, compressed archives, and partial-restore failures.
+- [x] Demonstrate session/task reference, events, skills, policy/code restore and absent sample credential.
+- [x] Independently verify restored bytes and resume the restored session with a scripted provider.
+- [x] Document external-system limits, enterprise encryption/retention/access/scheduling gaps and drills.
+- [x] Learner correctly answered that a saved task reference does not recover its external system.
+
+Baseline: 372 offline tests pass, including completed lesson 15/16 work. Only temporary
+synthetic state was backed up/restored; no real credential, user state or external
+tracker was copied. Exercise validation remains pending; stop before lesson 18.
+
+Verified 2026-11-26: **390 offline tests pass** (372 baseline plus 18 new storage/CLI
+cases). Ruff lint/format (146 files), mypy (67 source modules), compilation, CLI help,
+local documentation links, all five scripted evaluation cases, and the recovery demo
+pass. Reviewed include/exclusion precedence, change detection, untrusted archive
+validation, overwrite refusal, bounded resource use and partial-failure behavior.
+Existing tests and lesson 15/16 changes remain intact. No cloud, live model, external
+tracker, automatic retention/scheduler, or new dependency was used.
+
+## Lesson 16 — controlled workspace edits
+
+- [x] Teach proposal/application distinction, unified diffs, and approval outside the model.
+- [x] Add existing UTF-8 edit proposals with readable diff and original-file preconditions.
+- [x] Deny writes by default; require trusted approval of the exact pending proposal.
+- [x] Reject traversal, private paths, symlinks, hard links, unsupported files and stale targets.
+- [x] Stage and sync replacement; revalidate file/parent/root; replace using directory descriptors.
+- [x] Add proposal/approval/rejection/application/failure events with proposal IDs and no content.
+- [x] Report uncertain post-replacement sync/audit failures without automatic retry.
+- [x] Add CLI preview, explicit write policy, exact apply prompt, and safe rejection/cancellation.
+- [x] Demonstrate actual CLI rejection/preservation then approval/result/event inspection in temp files.
+- [x] Document remaining races, metadata/durability/platform limits and practice exercises.
+- [x] Learner correctly answered the stale-preview check: reject and require a fresh preview/approval.
+
+Baseline: 352 tests pass including completed lesson 15. No model, shell, external service,
+Git publishing, deployment, user-vault edit, or dependency addition was used. Full lesson
+exercise validation is pending; stop here before lesson 17.
+
+Verified 2026-11-26: **372 offline tests pass** (352 baseline plus 20 new edit/CLI
+cases). Ruff lint/format (140 files), mypy (64 source modules), compilation, CLI help,
+local documentation links, all five scripted evaluation cases, and the actual CLI
+rejection/approval demo pass. Existing tests remain enabled. Reviewed correctness,
+boundaries, audit failure handling and platform/race limitations. No Git operation or
+live model call was needed; lesson 15 changes remain in the working tree.
+
+## Lesson 15 — read-only Markdown knowledge retrieval
+
+- [x] Add KnowledgeStore protocol, source records, and local Markdown keyword adapter.
+- [x] Require one explicit vault; enforce read/tool policy and inspected bounded I/O.
+- [x] Exclude hidden/private paths, symlinks, attachments, and outside sources.
+- [x] Bound query, file, traversal, chunk, result count, and retrieved JSON payload.
+- [x] Rank names/content, include source lines/scores, and handle no matches.
+- [x] Freeze evidence once per turn; label excerpts untrusted and request citations.
+- [x] Add --vault-root to model commands with explicit fresh selection on resume.
+- [x] Test injection without expanded permissions, provenance, limits, and persistence.
+- [x] Add three sample notes, actual excerpt display/scripted citation demo, and guide.
+
+Baseline: 338 passing tests. No dependency, live model call, external source, vault
+write, embedding, or database was added. Learner validation is pending; stop at lesson 15.
+
+Verified 2026-11-26: **352 tests pass**, including 14 new retrieval/CLI cases.
+Ruff lint and format (135 files), mypy (62 source modules), compilation, CLI help,
+local documentation links, scripted evaluation, and the actual retrieved/cited offline
+demo pass. Reviewed policy boundaries, once-per-turn evidence, context accounting,
+and persistence. Chunk-boundary matches and source ranges including blank lines have
+regression tests. No existing passing test was removed, disabled, or weakened.
+
 ## Package organization — 2026-11-23
 
 - [x] Capture 333-test baseline; map imports and responsibility groups.

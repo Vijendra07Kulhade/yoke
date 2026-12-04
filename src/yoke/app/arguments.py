@@ -13,7 +13,7 @@ def build_parser() -> argparse.ArgumentParser:
         "command",
         nargs="?",
         default="start",
-        help="start, list, resume ID, events ID, ask PROMPT, agent PROMPT, or a quoted one-shot prompt",
+        help="start, list, resume ID, events ID, edit PATH, backup/restore/verify-backup ARCHIVE, ask/agent PROMPT",
     )
     parser.add_argument(
         "argument",
@@ -59,6 +59,46 @@ def build_parser() -> argparse.ArgumentParser:
         help="Normalized JSON character budget (default: 12000; approximate tokens)",
     )
     parser.add_argument("--project-instructions", help="Optional user-level project guidance text")
+    parser.add_argument(
+        "--route",
+        choices=("local", "enterprise"),
+        help="Select local or enterprise; routing config defaults to local; resume keeps its provider/model",
+    )
+    parser.add_argument(
+        "--routing-config", help="Trusted JSON local/enterprise model and capability configuration"
+    )
+    parser.add_argument(
+        "--vault-root",
+        help="Explicitly retrieve read-only Markdown knowledge from this single vault directory",
+    )
+    parser.add_argument(
+        "--replacement-file",
+        help="For edit: workspace-relative UTF-8 file containing proposed text",
+    )
+    parser.add_argument(
+        "--allow-writes",
+        action="store_true",
+        help="For edit: permit applying a proposal after separate CLI approval (default: disabled)",
+    )
+    parser.add_argument("--backup-root", help="Explicit source root for a local backup")
+    parser.add_argument(
+        "--include",
+        action="append",
+        default=[],
+        help="Backup-relative file/directory; repeat for explicit scope",
+    )
+    parser.add_argument(
+        "--exclude-secret",
+        action="append",
+        default=[],
+        help="Additional backup-relative secret path/subtree to exclude",
+    )
+    parser.add_argument(
+        "--quiesced",
+        action="store_true",
+        help="Confirm all source writers have been paused before backup",
+    )
+    parser.add_argument("--restore-dir", help="New, nonexistent directory for a validated restore")
     parser.add_argument(
         "--skill",
         action="append",

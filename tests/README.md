@@ -2,17 +2,18 @@
 
 Tests mirror the responsibility packages under `src/yoke/`:
 
-- `app/`: CLI, configuration, entry points, workspace options and session interaction.
+- `app/`: CLI, configuration, entry points, workspace/session interaction and offline container smoke.
 - `core/`: records, provider compatibility and architectural dependency checks.
 - `runtime/`: turn runner, conversations, agent loop and elapsed/HTTP limits.
 - `context/`: context building, skills and feedback projection.
 - `security/`: workspace authorization, credentials and data inspection.
-- `storage/`: session formats, tool-turn persistence and trace inspection.
+- `storage/`: sessions, traces, and backup/restore scope, integrity and archive-boundary tests.
 - `observability/`: events and usage accounting.
-- `providers/`: adapters, transport and common provider contracts.
-- `tools/`: registry and local handlers.
+- `providers/`: adapters, transport, contracts, explicit routing/capability/policy checks and configuration.
+- `tools/`: registry, read handlers, and temporary-workspace proposal/approval/edit tests.
 - `tasks/`: task stores, selection, approval and session links.
-- `integrations/`: MCP and end-to-end scripted evaluations.
+- `knowledge/`: Markdown retrieval, source boundaries, ranking, and bounded context.
+- `integrations/`: MCP and combined scripted task/knowledge/tool/routing/state/recovery evaluations.
 - `support/`, `fixtures/`: shared synthetic wire builders and operator policy fixtures.
 
 Install once before checking the src-layout project:

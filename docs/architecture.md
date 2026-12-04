@@ -16,11 +16,12 @@ src/yoke/
 ├── core/            # Shared records, errors and transcript validation
 ├── runtime/         # Turn runner, conversations, agent loop and time budget
 ├── context/         # Context builder, guidance, skills and feedback projection
+├── knowledge/       # KnowledgeStore protocol and read-only Markdown retrieval
 ├── security/        # Workspace policy, credentials and guardrails
-├── storage/         # Private JSON sessions and event files
+├── storage/         # Private sessions/events; explicit-scope backup and restore
 ├── observability/   # Metadata events and usage tracking
-├── providers/       # Provider selection, HTTP transport, Ollama/gateway/fake
-├── tools/           # Registered local tools, schemas and workspace I/O
+├── providers/       # Explicit routing/capabilities; transport, Ollama/gateway/fake
+├── tools/           # Registry, read tools and separately approved workspace edits
 ├── integrations/
 │   └── mcp/         # Optional stdio adapter and bundled read-only server
 └── tasks/           # Backend-neutral task tracking
@@ -194,10 +195,97 @@ and byte/list limits. Descriptor-relative opens reduce symlink-swap races. Both
 `.yoke` and `.vk_harness` state are private to file tools. This is not content-based
 secret detection, hard-link provenance enforcement, or OS process isolation.
 
-No automatic retries, automatic truncation continuation, external side-effect tools,
+No automatic retries, automatic truncation continuation, model-callable side-effect tools,
 summarization, distributed execution, or multi-writer storage are implemented.
 See [decisions](decisions/0001-completion-and-runner.md),
 [migrations](migrations.md), and [evaluations](evaluation.md).
+
+## Docker packaging and combined evaluation
+
+The multi-stage Dockerfile builds a wheel from allowlisted source and installs it
+into a digest-pinned Python runtime. UID/GID 10001 runs the CLI; `/workspace` is input
+and `/state/sessions`/`/state/events` are private persistent paths. The offline
+`app.container_smoke` module checks runner/tool execution without networking and
+verifies completed-session persistence across replacement containers. Normal Ollama
+loopback policy is preserved; host connectivity uses explicitly configured host
+networking as documented in [lesson 19](lesson-19-docker.md).
+
+`examples.final_evaluation` composes task references, selected knowledge, registry/MCP
+policy, routing, sessions/events and backup/restore with fake external services.
+It checks unchanged source hashes and reports actual tool/denial/provenance/state
+evidence. It creates a new synthetic fixture tree, not a production tracker/service.
+See [the end-to-end build guide](end-to-end-harness.md) for development progression,
+module dependencies, one request lifecycle, state ownership and remaining gaps.
+
+## Model routing
+
+The `ModelRouter` implements `ModelProvider` with one fixed local/enterprise selection.
+It checks current processing policy, required tool support and prepared-context size
+before dispatch, lazily constructs only the selected adapter and reuses guarded
+input/output handling. It never retries through another route. `ModelRoute` binds
+provider/model settings to declared tool/context capabilities; trusted explicit JSON
+configuration supports built-in Ollama/gateway routes without storing credentials or
+policy grants. Legacy provider settings and saved session provider/model selections
+remain supported; conflicting resume routes/models are refused.
+
+`ModelRequest.normalized_characters` is the shared context-builder/router measure.
+The CLI caps its builder at the lower of invocation and route limits, preserving
+whole-turn trimming and bounded feedback. Ollama and gateway retain adapter capability,
+destination and credential checks. Sanitized events record route selection/denial/failure
+with a fixed route name and safe code, excluding prompt/configuration bodies. See
+[lesson 18](lesson-18-routing.md) for precedence, classification/entitlement gaps and
+the offline exercise. No policy is inferred from model statements or filenames.
+
+## Local backup and restore
+
+The trusted `backup`, `verify-backup` and `restore` CLI commands compose storage
+maintenance separately from model/tool dispatch. `BackupSource` reuses descriptor
+walking under an explicit root while intentionally allowing selected private session
+and event files; its include lists and built-in/additional secret exclusions are
+separate from model-facing workspace policy. No model permission is widened.
+
+The operator pauses writers and confirms quiescence. Bounded inventory/read/re-inventory
+checks detect many changes but do not claim a live filesystem snapshot or external
+system transaction. ZIP members and the versioned manifest are validated against
+canonical paths, type/count/size limits, exact membership, CRCs and SHA-256 checksums.
+Restore validates before creating an exclusive private destination and writes through
+no-follow descriptors; it never extracts links, executes restored code or merges into
+existing state. Credentials from known excluded paths, process environment, `.git`,
+and external tracker databases are outside capture. File modes/ownership/empty
+directories are not reconstructed. See [lesson 17](lesson-17-backups.md) for scope,
+recovery drills, consistency and partial-failure/platform limitations.
+
+## Approved existing-text edits
+
+The `edit` CLI composes `WorkspaceEdits` separately from the runner and model tool
+registry. A workspace-relative source file supplies replacement text; a proposal
+captures a unified diff and content/file/parent preconditions. Application requires
+both an explicit invocation write policy (`--allow-writes`) and trusted CLI approval
+of the displayed pending proposal. The original read-only tool and generic guardrail
+write policies are unchanged. No model configuration or call is needed.
+
+Target paths reject traversal, private names, symlinks and hard links. Guarded,
+bounded descriptor-relative reads precede proposal and application. Original bytes,
+file metadata and parent identity must still match before a staged same-directory
+replacement. The service fsyncs the staged file and parent; post-replacement sync or
+audit failure reports an uncertain outcome without retry. Checks are optimistic,
+not an OS compare-and-swap or isolation boundary. Metadata events correlate proposal,
+approval, rejection, application and failure by proposal ID without content/paths.
+See [lesson 16](lesson-16-edits.md) for remaining races, platform/metadata limits,
+and the rejection/approval exercise.
+
+## Optional Markdown knowledge retrieval
+
+An explicit `--vault-root` composes `MarkdownKnowledgeStore` behind `KnowledgeStore`.
+The adapter reuses guarded workspace reads with an independent selected root and
+bounded traversal, files, chunks, results, and serialized payload. The runner calls
+`ContextBuilder.for_turn` once to freeze evidence for model calls and feedback
+budgeting. The builder injects JSON-encoded untrusted excerpts with relative paths,
+source lines, and ranking scores; debug reports omit excerpt text. Model instructions
+request citations, while existing tool and egress policy still enforce permissions.
+No vault selection or injected excerpt is separately persisted; answers may contain
+their text. Resume requires an explicit current vault. See
+[lesson 15](lesson-15-knowledge.md) for retrieval semantics and validation limits.
 
 
 ## Optional local MCP adapter

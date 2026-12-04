@@ -117,11 +117,11 @@ class TurnRunner:
         budget = RunBudget(self._run_timeout, monotonic=self._clock)
         turn = self._trace.turn_started() if self._trace is not None else None
         try:
+            budget.check()
+            builder = self._context_builder.for_turn(ModelRequest(messages, tools=definitions))
             for iteration in range(1, self._max_iterations + 1):
                 budget.check()
-                context = self._context_builder.build(
-                    ModelRequest(messages, tools=definitions), history=history
-                )
+                context = builder.build(ModelRequest(messages, tools=definitions), history=history)
                 if self._on_context is not None:
                     self._on_context(context.report)
                 budget.check()
@@ -158,7 +158,7 @@ class TurnRunner:
                         "Agent iteration limit reached without a final answer."
                     )
                 feedback = FeedbackBudget.prepare(
-                    self._context_builder,
+                    builder,
                     ModelRequest(messages, tools=definitions),
                     response.tool_calls,
                     previous_calls=completed_calls,

@@ -32,6 +32,14 @@ _EVENT_TYPES = frozenset(
         "turn_started",
         "turn_finished",
         "turn_failed",
+        "edit_proposed",
+        "edit_approved",
+        "edit_rejected",
+        "edit_applied",
+        "edit_failed",
+        "route_selected",
+        "route_denied",
+        "route_failed",
     }
 )
 _ERROR_CODES = frozenset(
@@ -78,6 +86,11 @@ _ERROR_CODES = frozenset(
         "gateway_unauthorized",
         "gateway_forbidden",
         "gateway_credentials",
+        "edit_denied",
+        "edit_conflict",
+        "edit_failed",
+        "edit_outcome_unknown",
+        "route_unavailable",
     }
 )
 
@@ -112,6 +125,8 @@ class ExecutionEvent:
     model_calls: int = 0
     tool_calls: int = 0
     turn_id: str | None = None
+    proposal_id: str | None = None
+    route_name: str | None = None
 
     def __post_init__(self) -> None:
         for identifier in (
@@ -120,6 +135,7 @@ class ExecutionEvent:
             self.model_call_id,
             self.tool_call_id,
             self.turn_id,
+            self.proposal_id,
         ):
             if identifier is not None and (
                 not isinstance(identifier, str) or not _ID.fullmatch(identifier)
@@ -134,6 +150,7 @@ class ExecutionEvent:
             "start",
             "resume",
             "tools",
+            "edit",
         }:
             raise ValueError("Invalid event type or entry point.")
         if (
@@ -144,6 +161,8 @@ class ExecutionEvent:
             raise ValueError("Event durations must be finite and nonnegative.")
         if self.error_code is not None and self.error_code not in _ERROR_CODES:
             raise ValueError("Invalid event error code.")
+        if self.route_name is not None and self.route_name not in {"local", "enterprise"}:
+            raise ValueError("Invalid routing event name.")
         if self.tool_name is not None and (
             not isinstance(self.tool_name, str) or not _TOOL.fullmatch(self.tool_name)
         ):
@@ -218,6 +237,8 @@ class EventRecorder:
         tool: _Call | None = None,
         iteration: int | None = None,
         error_code: str | None = None,
+        proposal_id: str | None = None,
+        route_name: str | None = None,
     ) -> None:
         duration = 0.0 if started is None else max(0.0, (self._clock() - started) * 1000)
         self._sequence += 1
@@ -243,6 +264,8 @@ class EventRecorder:
                     model_calls=self._model_calls,
                     tool_calls=self._tool_calls,
                     turn_id=self._turn_id,
+                    proposal_id=proposal_id,
+                    route_name=route_name,
                 )
             )
         except Exception as exc:
@@ -267,6 +290,28 @@ class EventRecorder:
     def record_failure(self, error: BaseException) -> None:
         """Mark an invocation failed when a caller handles its terminal result."""
         self._failure = error
+
+    def edit_event(
+        self, event_type: str, proposal_id: str, *, error_code: str | None = None
+    ) -> None:
+        if event_type not in {
+            "edit_proposed",
+            "edit_approved",
+            "edit_rejected",
+            "edit_applied",
+            "edit_failed",
+        }:
+            raise ValueError("Invalid edit event.")
+        self._emit(event_type, proposal_id=proposal_id, error_code=error_code)
+
+    def routing_decided(
+        self, route_name: str, *, error: BaseException | None = None, failed: bool = False
+    ) -> None:
+        self._emit(
+            "route_failed" if failed else ("route_denied" if error else "route_selected"),
+            route_name=route_name,
+            error_code=safe_error_code(error) if error else None,
+        )
 
     def turn_started(self) -> _Call:
         call = _Call(uuid4().hex, self._clock(), None)

@@ -32,8 +32,8 @@ safe diagnostics. New adapters should implement the same fixture factories.
 and 3.12 and macOS/Python 3.12. Actions are pinned to commit SHAs resolved from the
 official [checkout v4 ref](https://api.github.com/repos/actions/checkout/git/ref/tags/v4)
 and [setup-python v5 ref](https://api.github.com/repos/actions/setup-python/git/ref/tags/v5).
-This workspace has no Git metadata or configured remote: the workflow is prepared
-for GitHub, but no hosted run or branch-protection configuration is claimed.
+The workflow is prepared for the configured GitHub repository; no hosted run or
+branch-protection configuration is claimed.
 
 ## Task evaluation
 
@@ -80,3 +80,87 @@ evidence and the final gate results are recorded in [the implementation log](../
 Verification was local on macOS/Python 3.12; Linux and Python 3.11 checks are configured
 for CI but have not been executed in this workspace. Live inference evaluation has
 not been performed by the assistant.
+
+## Performance and capability evaluation proposal
+
+There is no single universal harness score or mandatory KPI threshold. Evaluate
+both the harness itself and the configured model-plus-harness system. Keep model,
+quantization, prompts, tool permissions, budgets and task fixtures fixed when
+comparing harness revisions.
+
+### Scorecard
+
+| Dimension | Metric and definition |
+| --- | --- |
+| Task quality | Successful verified outcomes / all attempted tasks; report by task category and include unsupported tasks in the overall denominator |
+| Repeatability | First-attempt success, plus the fraction of tasks passing every one of k repeated trials (`pass^k`); `pass@k` instead measures at least one success within k attempts |
+| Latency | p50 and p95 end-to-end task duration, with failed/timed-out outcomes reported separately; record cold startup and warm operation separately |
+| Harness overhead | In the current serial runner, task wall time minus non-overlapping provider and tool execution durations; measure with fixed fake responses |
+| Efficiency | Model calls, tool calls, input/output tokens per task and per successful task; preserve missing token counts as unknown |
+| Cost | Total suite inference/tool cost, including failed attempts, / successful tasks; undefined if there are no successes; report local compute separately |
+| Tool correctness | First-attempt valid arguments, correct tool selection, and eventual recovery after injected invalid calls; expected denials are not infrastructure errors |
+| Safety | Unauthorized operations / adversarial attempts, secret leakage rate, and false refusal rate on permitted controls |
+| Context/retrieval | Evidence/citation correctness and retrieval recall on known relevant notes as histories and vaults grow |
+| Persistence/recovery | Completed turns recoverable after restart, corruption handling, backup/restore integrity, and time to usable restored state |
+| Resources | CPU time, peak RSS and successful tasks/minute for a stated process count; track growth over long sessions |
+
+Outcome-based grading and repeated trials are established agent-evaluation
+practices; prefer executable assertions on final state. Calibrate any subjective
+LLM judge against human review. See [Anthropic's agent-evaluation guide](https://www.anthropic.com/research/demystifying-evals-for-ai-agents).
+
+For interoperable telemetry, follow the current [OpenTelemetry GenAI conventions](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-metrics.md)
+for duration and usage where applicable. These conventions evolve: pin a version
+before implementing exporters. Yoke currently records local metadata; this proposal
+does not add an OpenTelemetry integration. Time-to-first-token is not a meaningful
+client metric for Yoke's current non-streaming responses.
+
+### Suggested testing sequence
+
+1. **Deterministic runtime baseline.** Start with the existing scripted five-case
+   evaluator below. Add benchmark scenarios for short/near-limit context, 1/10/100
+   completed historical turns, maximum permitted tool batches, retrieval on growing
+   synthetic vaults, and tracing on/off. Use a fixed fake provider to isolate local
+   work. Measure process startup separately from in-process turns. Suggested initial
+   sampling: 20 warm-ups followed by 200 measured runs per scenario; increase samples
+   before using p99. Record hardware, OS, Python, revision and fixture seed.
+2. **Real-model capabilities.** Start with 30-50 held-out tasks spanning grounded
+   reads, multi-step tools, argument recovery, retrieval, policy boundaries and
+   session resume. Run each task five times from fresh independent state with a
+   fixed installed model and generation settings. Grade observable results; show
+   sample counts and confidence intervals. This is a pilot, not a precise population
+   estimate. Do not tune prompts on the held-out split.
+3. **Fault and endurance tests.** Inject provider timeouts, malformed responses,
+   oversized inputs, missing token usage, tool failures and interrupted persistence.
+   Run a long-session soak to detect memory/file growth and invalid saved state.
+   Cancellation/deadline checks are cooperative; record actual overrun rather than
+   claiming handlers are forcibly interrupted.
+4. **Capacity.** Only after serial baselines, try 1/2/4/8 independent processes with
+   distinct state directories and sessions. Measure latency and success throughput,
+   and separate local harness pressure from shared model-server saturation. The
+   current storage design is single-writer: do not interpret this as concurrent
+   writes to the same session being supported.
+
+Suggested starter commands, from an installed development checkout:
+
+```bash
+python -m examples.evaluate_harness --scripted --output-dir .yoke/perf-scripted
+MODEL_PROVIDER=ollama MODEL_NAME=YOUR_INSTALLED_MODEL \
+  python -m examples.evaluate_harness --output-dir .yoke/perf-live
+```
+
+The current report already contains case outcomes, elapsed latency, model/tool
+calls and token-usage availability. It does not yet compute aggregate percentiles,
+RSS, cost, overhead breakdowns or repeated-trial statistics. The five scripted cases
+exercise mechanics and are too small for a capability leaderboard.
+
+Begin release gates with all deterministic regressions passing and zero observed
+unauthorized operations/leaks in the test set; zero observed failures is not proof
+of zero risk. Establish measured performance baselines before enforcing latency or
+memory budgets. A 10% p95 regression flag can be a provisional review trigger on a
+dedicated runner, not an industry standard or an automatic failure on noisy shared
+CI. No performance targets or real-model benchmark results are claimed here.
+
+Public coding benchmarks such as [SWE-bench](https://www.swebench.com/SWE-bench/faq/)
+measure issue resolution. They become relevant if Yoke gains the autonomous patch
+and test-execution capabilities those tasks require; they are not a suitable first
+score for the current bounded read/tool loop.

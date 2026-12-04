@@ -1961,3 +1961,226 @@ No live model service or external tracker was used, no user state was migrated, 
 no commits were made because this workspace has no Git metadata. The source snapshot
 and stale build/old egg metadata were preserved in temporary backup directories.
 See architecture.md, migrations.md and decisions/0004-source-package-layout.md.
+
+### Lesson 15 — Markdown knowledge retrieval
+
+Source: `.codex/prompts/lesson_15.md`. Added `KnowledgeStore`/`KnowledgeHit` and a
+local read-only keyword adapter in `src/yoke/knowledge`. Knowledge is independently
+maintained evidence; sessions preserve completed conversation turns, and task stores
+hold work status. Retrieving a note does not update a task or grant tool permissions.
+
+`--vault-root` explicitly selects one Markdown/Obsidian directory for each invocation.
+There is no discovery or default vault. The adapter reuses file policy and guarded
+descriptor-relative reads; excludes private/hidden sources and symlinks; bounds files,
+traversal, excerpts, results, and serialized retrieval context. Keyword ranking uses
+case-insensitive name/content tokens, with source paths and line ranges retained.
+No embeddings, vector/database service, cloud retrieval, or new dependency was added.
+
+`ContextBuilder.for_turn` retrieves once and freezes evidence through model calls and
+tool-feedback budgeting. Evidence is JSON-encoded and labeled untrusted at user level;
+trusted instructions request source-path citations. Existing code still enforces tool,
+workspace, mutation, and remote-egress permissions. Excerpts are not separately saved
+in session snapshots; answers may quote them. Resume requires selecting the vault again.
+Debug reports expose source metadata without excerpt bodies. Notes are not versioned.
+
+The three synthetic notes cover Ollama, tool policies, and session persistence.
+`python -m examples.knowledge_demo` displays real retrieved evidence and a scripted
+cited answer. Tests cover matches/no matches, ranking and source lines, boundaries,
+file/scan/result/context limits, injected instructions without expanded permissions,
+once-per-turn retrieval, and fresh evidence on resume. This verifies plumbing, not
+live-model relevance or citation accuracy. The [lesson guide](lesson-15-knowledge.md)
+explains keyword/vector tradeoffs, chunking, provenance, whole-vault risks, and manual
+validation. No live inference was run. Stop for learner validation before lesson 16.
+
+Verification on 2026-11-26: 352 offline tests pass, including 14 new cases; Ruff
+lint/format, mypy, compilation, help, documentation links, scripted evaluation, and
+the offline knowledge demo pass. Existing tests remain enabled and unchanged.
+
+### Lesson 16 — controlled workspace file edits
+
+The learner asked for actual teaching alongside implementation. Explained in conversation
+why a proposed diff does not modify a file; how unified-diff lines/hunks are read; why
+permission and per-proposal approval are separate; why file changes invalidate approval;
+and why atomic replacement is not isolation or an audit transaction. The learner
+correctly answered that a changed target needs a fresh preview and approval.
+
+Added `tools/edits.py` and `app/edit_cli.py`. `WorkspaceEdits` holds immutable proposals
+bound to original bytes, file metadata, parent identity and one service instance.
+The CLI reads a workspace draft, displays the diff, and defaults to preview-only.
+Application requires --allow-writes plus exact CLI input apply. Rejection/EOF preserves
+the target; interruption records rejection and cancels. No model is called, and no
+write operation is registered with the model. Generic tool/guardrail writes stay denied.
+
+Source permissions, inspection and bounded descriptor-relative I/O are reused.
+Target traversal, absolute paths, sensitive names, symlinks, hard links, special modes,
+binary/oversized data, changed contents/inodes/parents and forged/reused approvals are
+denied. The service stages and fsyncs replacement text, rechecks preconditions, replaces
+via a held parent descriptor, and syncs the directory. It preserves ordinary mode bits
+and proposed UTF-8/newline bytes, not ownership, ACLs or extended metadata.
+
+Event records add proposal_id and edit lifecycle types. They contain no file paths,
+text, diffs or backend diagnostics. Pre-write audit failure blocks application;
+post-replacement audit/sync failure reports edit_outcome_unknown. A regression verifies
+that a second audit failure cannot mask an already uncertain write outcome. No retry,
+rollback, exclusive-lock, process-isolation or transactional-audit guarantee is claimed.
+
+The actual subprocess CLI demo rejects a disposable README change and confirms the
+original, then approves a fresh proposal, inspects its bytes and prints both traces.
+See [lesson 16](lesson-16-edits.md) for teaching, commands, stale-preview practice and
+remaining races/platform limits. No shell, live model, PR, push, deployment or new-file
+feature was added. Stop for learner exercise validation before lesson 17.
+
+Verification on 2026-11-26: 372 tests pass (352 baseline plus 20 new edit/CLI cases),
+with lint/format, mypy, compilation, CLI help, documentation links, scripted evaluation
+and real subprocess demo passing. The learner understanding check passed. Existing
+tests remain enabled; lesson 15 working-tree changes were preserved.
+
+### Lesson 17 — local backup and restore
+
+Source: `.codex/prompts/lesson_17.md`. Taught backup versus execution checkpoint and
+code history, RPO versus RTO, operator-paused consistency, path-based secret exclusion,
+and why a checksum-valid archive does not prove useful recovery. The learner correctly
+answered that restoring a task link does not recover an external task database.
+
+Inspection found configuration selected through environment and explicit JSON files,
+V1/V2/V3 private session snapshots with store-qualified task references, metadata JSONL
+events, bounded in-memory guardrail audits, workspace skill/guidance files, source code,
+and injected/environment credential providers. Backup selects actual paths; it does
+not discover custom stores or export process environment. Memory-only task/audit state
+has no persisted file to recover. Beads/Jira integrations remain deferred.
+
+Added `storage/backup_files.py`, `storage/backup.py`, and trusted `app/backup_cli.py`.
+The CLI requires an explicit backup root/include list and paused-writer confirmation,
+adds literal secret-subtree exclusions, and reports exact scope/skips. Dedicated backup
+source access reuses no-follow descriptor walks while allowing explicitly selected
+private sessions/events; no model-facing permissions are widened. Known credential
+names, operational caches, `.git` and `.beads` are excluded before content reads.
+Unrecognized secrets embedded in selected files remain a documented privacy limit.
+
+Files/directories are inventoried, bounded, checked during reads, and re-inventoried.
+This detects changes but is not a live snapshot, global lock or external transaction.
+Stored ZIP archives contain a versioned manifest with timestamps, paths, sizes,
+source modification times, SHA-256 and exclusions/scope. Validation rejects unsafe
+paths, links, duplicates/case collisions, mismatched members, bad schemas/CRCs/hashes,
+compression/encryption and excessive resource use. Checksums establish integrity
+relative to the manifest, not authenticity against a malicious archive author.
+
+Restore validates before creating a new private directory and writes files exclusively
+through no-follow descriptors. Existing outputs/destinations are refused, and failure
+can leave a partial new tree for inspection. Source ownership/permissions/ACLs and
+empty directories are not reconstructed. No cloud upload, encryption, retention,
+scheduling, credential recovery, external tracker export, or automatic cutover exists.
+
+The offline demo captures a completed session with a synthetic task link, event trace,
+skill, policy and code fixture. It confirms a sample `.env` credential is absent,
+restores to a new tree, independently hashes restored files, loads session/links,
+events and skills, and continues a scripted conversation. See the
+[lesson 17 guide](lesson-17-backups.md) for the full teaching/exercise and enterprise
+operational considerations. Stop for learner exercise validation before lesson 18.
+
+Verification on 2026-11-26: 390 offline tests pass (372 baseline plus 18 new cases),
+with lint/format, mypy, compilation, CLI help, local documentation links, scripted
+evaluation and the recovery demo passing. The drill independently verified restored
+bytes, session/task links, event/skill readability and a scripted resumed turn. The
+understanding check passed; no external system recovery or live inference is claimed.
+
+### Lesson 18 — explicit local and enterprise model routing
+
+Source: `.codex/prompts/lesson_18.md`. Explained routing as a separate selection,
+processing-permission and capability decision. A local outage must not silently send
+assembled history, instructions, knowledge and tool data to a gateway. Models can
+have different tool behavior, context capacity, latency and reliability despite a
+common interface. Self-classification and filenames are not authorization; production
+classification and entitlements need trusted services bound to real data and identity.
+
+Inspected and reused Ollama loopback endpoints/tool probing, gateway approved origins,
+credentials/tool gate, deterministic lesson 12 processing policy and bounded context.
+Added providers/router.py with immutable ModelRoute settings/capabilities and a
+ModelRouter implementing ModelProvider. The router fixes one selected route, checks
+current egress policy/tools/context each call, constructs only that adapter lazily,
+and preserves guarded input/output. No automatic retry or fallback exists. Revocation
+is rechecked even when an adapter was already constructed.
+
+Added trusted bounded route JSON and --route/--routing-config CLI integration. New
+route-file runs default to local; legacy explicit provider settings remain supported.
+Conflicting environment selection or saved-session provider/model changes fail clearly.
+Credentials/grants are not fields in route JSON or persisted into sessions. The CLI
+uses the lower of route/invocation context budgets; ModelRequest.normalized_characters
+provides one canonical accounting rule shared with ContextBuilder.
+
+Events add fixed local/enterprise route_name and selection/denial/failure types, without
+prompts, source paths, model names, endpoint URLs, credentials or raw errors. Audit
+failure prevents dispatch. Old traces remain readable via the optional field; old
+readers may reject new trace fields/types. A routing selection is not proof of HTTP
+execution or answer quality. Local policy labels remain tutorial operator input,
+not verified source classification or enterprise entitlements.
+
+The offline demo runs the same count_words task through a local fake and GatewayProvider
+with an injected fake transport; both return 3 words with one real compute tool.
+A denied enterprise case creates no adapter and makes no HTTP/tool calls. Actual
+sanitized traces are persisted and inspected. The [lesson 18 guide](lesson-18-routing.md)
+documents selection precedence, capability/context limits, safe exercises and future
+cost/latency considerations. No real model, production classification/identity service,
+automatic optimizer, new dependency or session migration was added. Stop for learner
+understanding/exercise validation before lesson 19.
+
+Verification on 2026-11-29: 409 offline tests pass (390 baseline plus 19 new cases),
+with lint/format, mypy, compilation, CLI help, documentation links and five scripted
+evaluation cases passing. The offline routing demo and real CLI event inspection pass:
+two allowed routes answer 3 words using one compute tool each; denied enterprise
+constructs no provider and makes zero HTTP/tool calls. Tests verify no local-outage
+fallback, restricted remote denial, capability/context checks, policy revocation,
+sanitized failure/events, route-file validation and resume binding. Learner validation
+remains pending. All prior tests and lesson 15–17 changes were preserved.
+
+### Lesson 19 — Docker packaging and final integration
+
+The learner requested lesson 19 followed by end-to-end documentation. Explained images
+versus containers, disposable writable layers, read-only host input and persistent
+state volumes, container localhost, reproducibility limits and secret/isolation
+boundaries. The learner correctly answered that replacement containers need to reuse
+the persistent state volume. Official Docker guidance supports native Linux host
+networking and opt-in Docker Desktop 4.34+ host networking; normal Ollama loopback
+checks were preserved instead of allowing arbitrary bridge/remote endpoints.
+
+Added a digest-pinned Python 3.12.16 multi-stage wheel build, .dockerignore allowlist,
+non-root UID/GID 10001 runtime, private /state session/event paths and an offline
+health check. No model weights, host state, credentials or optional MCP SDK are
+included. Build stages use root for installation; the actual application runs non-root.
+The smoke module invokes a fake model with real registry/runner/source reads, probes
+write-open EROFS without writing bytes, and persists/reloads a dedicated synthetic session.
+
+Actual Docker build and replacement-container runs passed with runtime networking
+disabled, read-only root/input, dropped capabilities and no new privileges. The same
+session advanced from one completed turn to two; each invocation produced a new
+complete event trace. Runtime inspection confirmed UID 10001, state directory modes
+0700, no copied workspace Git/environment/state paths and inaccessible root home.
+The offline health check passed. Only Linux/arm64 was tested. No current explicit
+local model was configured, so real host-Ollama inference/host-network settings were
+not exercised or changed. No image was pushed and no service was deployed.
+
+The final exercise composes TaskService/TaskStore, selected Markdown retrieval,
+workspace reads, namespaced MCP policy, ModelRouter, sanitized events, completed-turn
+sessions and backup/restore using fake external services. Both local and fake gateway
+paths summarize the same fixture with cited note/file sources; outside reads,
+unregistered writes and a narrower MCP policy probe are denied. Enterprise without a
+grant constructs no adapter and sends no data. Source hashes remain unchanged,
+restored state loads and task references survive; in-memory tasks are not a real
+Beads database and are not restored. The default generated fixture root was moved
+outside .yoke after the existing model file policy correctly rejected that ancestor;
+a CLI regression preserves this boundary instead of weakening the policy.
+
+The [Docker lesson](lesson-19-docker.md) contains build/run/persistence/networking
+instructions and measured image evidence. The [end-to-end guide](end-to-end-harness.md)
+consolidates the lesson progression, actual APIs/dependencies, request flow, state
+ownership, fake-versus-real evidence and production gaps. Earlier historical notes
+and decisions remain intact. Final learner validation remains pending.
+
+Final verification on 2026-11-29: 416 tests pass (409 baseline plus seven new cases),
+Ruff lint/format (156 files), mypy (70 modules), compilation, CLI help, local links
+in 33 Markdown documents and five scripted evaluation cases pass. Actual Docker
+build/health/permissions and replacement-container persistence/read-only checks pass.
+Both allowed final integration routes complete with preserved sources and usable
+restored session/task metadata; denied enterprise performs no provider calls. All
+existing tests remain enabled. The final guide distinguishes this evidence from
+unverified live inference, real Beads integration and enterprise production readiness.

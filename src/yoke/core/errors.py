@@ -42,6 +42,10 @@ class EventStoreError(HarnessError):
     code = "event_store_error"
 
 
+class BackupError(HarnessError):
+    code = "backup_error"
+
+
 class ExecutionError(HarnessError):
     """A turn could not finish within its execution contract."""
 
