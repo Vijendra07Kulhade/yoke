@@ -1,5 +1,7 @@
 # Yoke reliability and architecture improvements — V1
 
+For the proposed memory initiative, see the [memory capability map](memory-capability-map.md).
+
 Status: implemented, 2026-11-22. See [implementation evidence](../tasks/todo.md).
 
 This document records the earlier reliability scope and its historical baseline.
@@ -38,13 +40,13 @@ against current interfaces before structural extraction.
 
 | Module ID | Responsibility | Depends on | Specification |
 | --- | --- | --- | --- |
-| execution-core | Shared contracts, completion classification, turn orchestration, errors | — | [Execution core](SPEC-execution-core.md) |
-| tool-context | Ranged reads, bounded model-facing results, whole-turn context selection | execution-core | [Tool context](SPEC-tool-context.md) |
-| execution-limits | Response byte limits, cooperative deadlines, cancellation | execution-core | [Execution limits](SPEC-execution-limits.md) |
-| trace-inspection | Isolate malformed traces and expose partial inspection | — | [Trace inspection](SPEC-trace-inspection.md) |
-| agent-sessions | Versioned completed tool turns and interactive agent mode | execution-core, tool-context | [Agent sessions](SPEC-agent-sessions.md) |
-| quality-gates | Regression tests, adapter contract tests, CI, live evaluations | — | [Quality gates](SPEC-quality-gates.md) |
-| documentation | Operational README, preserved lessons, architecture and migration guidance | execution-core, tool-context, execution-limits, trace-inspection, agent-sessions, quality-gates | [Documentation](SPEC-documentation.md) |
+| execution-core | Shared contracts, completion classification, turn orchestration, errors | — | [Execution core](specs/execution-core/spec.md) |
+| tool-context | Ranged reads, bounded model-facing results, whole-turn context selection | execution-core | [Tool context](specs/tool-context/spec.md) |
+| execution-limits | Response byte limits, cooperative deadlines, cancellation | execution-core | [Execution limits](specs/execution-limits/spec.md) |
+| trace-inspection | Isolate malformed traces and expose partial inspection | — | [Trace inspection](specs/trace-inspection/spec.md) |
+| agent-sessions | Versioned completed tool turns and interactive agent mode | execution-core, tool-context | [Agent sessions](specs/agent-sessions/spec.md) |
+| quality-gates | Regression tests, adapter contract tests, CI, live evaluations | — | [Quality gates](specs/quality-gates/spec.md) |
+| documentation | Operational README, preserved lessons, architecture and migration guidance | execution-core, tool-context, execution-limits, trace-inspection, agent-sessions, quality-gates | [Documentation](specs/documentation/spec.md) |
 
 Suggested delivery order: establish quality gates; fix completion handling and trace
 inspection; extract shared execution; add tool-context and execution-limits; add
@@ -75,7 +77,7 @@ Source lives in `src/yoke/` with responsibilities grouped into named packages;
 provider adapters are in `src/yoke/providers/`, trusted tools in `src/yoke/tools/`,
 and offline tests mirror package areas under `tests/`. Executable
 examples/evaluations in `examples/`, and operational documentation in `docs/`.
-Specifications live in `spec/`. No application framework is introduced.
+Specifications live in `spec/specs/`; proposed changes live in `spec/changes/`. No application framework is introduced.
 
 Use snake_case functions, PascalCase classes, annotations on public interfaces,
 100-character lines, dataclasses for validated records, and protocols at real

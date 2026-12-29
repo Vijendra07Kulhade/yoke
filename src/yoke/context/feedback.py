@@ -60,7 +60,9 @@ class FeedbackBudget:
                 raise ValueError("Previous tool feedback must match its calls in order.")
             messages[position] = _message(call, _too_large(call))
         placeholders = tuple(_message(call, _too_large(call)) for call in calls)
-        mandatory = builder.build(ModelRequest((*messages, *placeholders), tools=request.tools))
+        mandatory = builder.build(
+            ModelRequest((*messages, *placeholders), tools=request.tools), include_memory=False
+        )
         all_calls = previous_calls + calls
         remaining = builder.max_characters - mandatory.report.used_characters
         share, remainder = divmod(remaining, len(all_calls))

@@ -1,11 +1,46 @@
+# agent-sessions
+
+## Purpose
+
+Preserve completed tool-assisted conversations across restarts with explicit replay authorization and private atomic storage.
+
+These requirements carry forward the implemented V1 baseline. The original detailed
+contract and its dated verification limits are retained below. Later features and
+current operational guidance are described in [the evaluation guide](../../../docs/evaluation.md).
+
+## Requirements
+
+### Requirement: Completed conversation persistence
+Yoke SHALL save only completed turns and preserve ordered messages, tool definitions and bounded execution outcomes. Snapshots MUST exclude reasoning and injected guidance.
+
+#### Scenario: Interrupted turn
+- **WHEN** a turn is truncated, cancelled or failed
+- **THEN** previous completed history remains unchanged and no partial turn is saved
+
+### Requirement: Explicit replay authorization
+Yoke SHALL require explicit tool mode for tool-assisted history, validate current tool compatibility and replay saved exchanges without executing their calls.
+
+#### Scenario: Resume tool history
+- **WHEN** a session contains completed tool exchanges
+- **THEN** resume requires tool mode and validates definitions before model access
+
+### Requirement: Private versioned storage
+Yoke SHALL validate snapshot versions, call/result matching, file type and the 8 MiB byte limit. Writes MUST use private permissions and atomic replacement. V1 reads MUST preserve originals and upgrade only on a successful save.
+
+#### Scenario: Invalid snapshot
+- **WHEN** a snapshot is malformed, unsupported or oversized
+- **THEN** loading fails without overwriting the original
+
+## Detailed V1 contract and historical context
+
 # Spec: Persisted agent conversations — V1
 
 Status: implemented, 2026-11-22. Module ID: `agent-sessions`.
 Depends on `execution-core` and `tool-context`.
-Inherits [shared conventions and commands](capability-map.md).
+Inherits [shared conventions and commands](../../capability-map.md).
 
 Baseline descriptions below refer to the pre-implementation review. Current behavior
-and verification limits are documented in [the evaluation guide](../docs/evaluation.md).
+and verification limits are documented in [the evaluation guide](../../../docs/evaluation.md).
 
 ## Objective and review baseline
 

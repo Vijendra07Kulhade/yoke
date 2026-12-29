@@ -11,7 +11,7 @@ from yoke.security.guardrails import load_guardrails
 from yoke.app.arguments import build_parser
 from yoke.app.edit_cli import edit_from_options
 from yoke.app.backup_cli import backup_from_options
-from yoke.context.builder import ContextBuilder
+from yoke.context.builder import ContextBuilder, ContextReport
 from yoke.knowledge import MarkdownKnowledgeStore
 from yoke.runtime.conversation import Conversation, validate_replay
 from yoke.storage.event_store import JsonEventStore
@@ -42,6 +42,12 @@ from yoke.app.terminal import (
 
 
 def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | None = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments[:1] == ["memory"]:
+        from yoke.app.memory_cli import main as memory_main
+
+        return memory_main(arguments[1:])
+    memory = None
     parser = build_parser()
     args = parser.parse_args(argv)
     maintenance = {"backup", "restore", "verify-backup"}
@@ -180,9 +186,18 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | N
         settings = selected_route.settings
         if args.command == "start":
             session = Session.create(provider=settings.provider, model=settings.model)
+        from yoke.app.memory_cli import extraction_callback, open_project
+        from yoke.memory.models import MemoryError
+        from yoke.memory.recall import MemoryRecall
+
+        try:
+            memory = open_project(Path(args.workspace_root or Path.cwd()), args.guard)
+        except (MemoryError, HarnessError, OSError):
+            print("Memory unavailable; continuing without recall.", file=sys.stderr)
         context_builder = ContextBuilder(
             max_characters=min(args.context_budget_chars, selected_route.max_context_characters),
             project_instructions=project,
+            recall_source=MemoryRecall(memory, args.guard) if memory is not None else None,
             skills=selected,
             knowledge_store=(
                 MarkdownKnowledgeStore(
@@ -192,7 +207,15 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | N
                 else None
             ),
         )
-        on_context = print_context if args.debug_context else None
+        memory_warnings: set[str] = set()
+
+        def on_context(report: ContextReport) -> None:
+            if report.memory_error is not None and report.memory_error not in memory_warnings:
+                print(report.memory_error, file=sys.stderr)
+                memory_warnings.add(report.memory_error)
+            if args.debug_context:
+                print_context(report)
+
         registry = registry_from_options(args) if args.tools or args.command == "agent" else None
         if args.command in {"start", "resume"}:
             validate_replay(session, registry)
@@ -245,6 +268,9 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | N
                         ),
                     ),
                     show_tool_output=args.show_tool_output,
+                    extract_memory=(
+                        extraction_callback(memory, args.guard) if memory is not None else None
+                    ),
                 )
             else:
                 is_agent = args.command == "agent"
@@ -282,6 +308,14 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory | N
         print("\nCancelled.", file=sys.stderr)
         return 130
     finally:
+        if memory is not None:
+            try:
+                memory.close()
+            except (HarnessError, OSError):
+                print(
+                    "Memory cleanup failed; completed command outcome is unchanged.",
+                    file=sys.stderr,
+                )
         if args.debug_policy and hasattr(args, "guard"):
             for decision in args.guard.audit.records:
                 print("Policy: " + json.dumps(decision), file=sys.stderr)

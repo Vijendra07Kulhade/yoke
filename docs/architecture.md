@@ -33,7 +33,7 @@ src/yoke/
 
 tests/               # Same responsibility groups, plus support/ and fixtures/
 examples/            # Runnable demonstrations and synthetic workspaces
-spec/                # Capability specifications
+spec/                # Capability specifications and planned changes
 docs/                # Architecture, migrations, decisions and lesson guides
 ```
 

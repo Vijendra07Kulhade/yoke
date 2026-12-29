@@ -1,10 +1,45 @@
+# execution-core
+
+## Purpose
+
+Apply a shared completion policy and turn orchestration across one-shot, interactive and tool-enabled execution.
+
+These requirements carry forward the implemented V1 baseline. The original detailed
+contract and its dated verification limits are retained below. Later features and
+current operational guidance are described in [the evaluation guide](../../../docs/evaluation.md).
+
+## Requirements
+
+### Requirement: Consistent completion classification
+Yoke SHALL apply one completion policy across entry points. LENGTH MUST yield TRUNCATED without executing calls from that response. A final STOP or absent reason without calls SHALL complete. Unsupported reasons MUST fail safely.
+
+#### Scenario: Truncated tool response
+- **WHEN** a provider returns LENGTH together with tool calls
+- **THEN** the turn is truncated and none of those calls execute
+
+### Requirement: Shared orchestration boundaries
+Yoke SHALL keep the runner independent of CLI rendering and persistence, retain validated tool dispatch and report fixed operational error codes. Conversation owns completed-turn saves.
+
+#### Scenario: Provider failure
+- **WHEN** a provider reports an operational failure
+- **THEN** the runner returns a classified failure and the conversation saves no completed turn
+
+### Requirement: Observable run status
+Yoke SHALL distinguish provider response success from turn completion, record usage once per returned response and keep trace events free of prompts, answers and tool payloads.
+
+#### Scenario: Truncated response observed
+- **WHEN** tracing records a returned truncated provider response
+- **THEN** the turn finishes unsuccessfully with output_truncated even if its model-call event succeeded
+
+## Detailed V1 contract and historical context
+
 # Spec: Execution core — V1
 
 Status: implemented, 2026-11-22. Module ID: `execution-core`.
-Inherits [shared conventions and commands](capability-map.md).
+Inherits [shared conventions and commands](../../capability-map.md).
 
 Baseline descriptions below refer to the pre-implementation review. Current behavior
-and verification limits are documented in [the evaluation guide](../docs/evaluation.md).
+and verification limits are documented in [the evaluation guide](../../../docs/evaluation.md).
 
 ## Objective and review baseline
 

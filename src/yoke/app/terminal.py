@@ -3,6 +3,9 @@
 Runtime configuration and provider construction belong to the CLI composition module.
 """
 
+from collections.abc import Callable
+from dataclasses import asdict
+from yoke.memory.models import MutationResult
 import json
 import sys
 
@@ -44,8 +47,15 @@ def print_tool_result(result: ToolResult, *, show_output: bool = False) -> None:
     print("Tool result: " + json.dumps(payload, allow_nan=False), file=sys.stderr)
 
 
-def interactive(conversation: Conversation, *, show_tool_output: bool = False) -> None:
-    print("Type /history to inspect messages, /exit to leave. Completed turns are saved.")
+def interactive(
+    conversation: Conversation,
+    *,
+    show_tool_output: bool = False,
+    extract_memory: Callable[[Session], MutationResult] | None = None,
+) -> None:
+    print(
+        "Type /history to inspect messages, /memory extract to save memories, /exit to leave. Completed turns are saved."
+    )
     print_history(conversation.session, show_tool_output=show_tool_output)
     while True:
         try:
@@ -53,6 +63,26 @@ def interactive(conversation: Conversation, *, show_tool_output: bool = False) -
         except EOFError:
             print()
             break
+        if text.strip() == "/memory extract":
+            if extract_memory is None:
+                print(
+                    "Memory extraction unavailable. Install and enable project memory.",
+                    file=sys.stderr,
+                )
+            else:
+                try:
+                    outcome = extract_memory(conversation.session)
+                    print(json.dumps(asdict(outcome), ensure_ascii=False))
+                except (HarnessError, OSError) as exc:
+                    detail = (
+                        str(exc) if isinstance(exc, HarnessError) else "Memory state unavailable."
+                    )
+                    print(
+                        f"Memory extraction did not finish cleanly: {detail} "
+                        "Inspect operation receipts before retrying.",
+                        file=sys.stderr,
+                    )
+            continue
         if text.strip() == "/exit":
             break
         if text.strip() == "/history":

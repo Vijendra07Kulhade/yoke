@@ -31,6 +31,7 @@ Documentation = "https://github.com/Vijendra07Kulhade/yoke#readme"
 
 [project.optional-dependencies]
 mcp = ["mcp==2.3.0"]
+mem-base = ["mem-base[mem0]>=0.1.0,<0.2"]
 
 [project.scripts]
 yoke = "yoke.app.cli:main"
@@ -53,3 +54,6 @@ check_untyped_defs = true
 warn_unused_ignores = true
 warn_redundant_casts = true
 no_implicit_optional = true
+
+[tool.setuptools.package-data]
+"yoke.memory" = ["resources/*.yaml"]

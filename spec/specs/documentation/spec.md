@@ -1,11 +1,39 @@
+# documentation
+
+## Purpose
+
+Keep user instructions and maintenance documentation accurate, runnable and explicit about verification limits.
+
+These requirements carry forward the implemented V1 baseline. The original detailed
+contract and its dated verification limits are retained below. Later features and
+current operational guidance are described in [the evaluation guide](../../../docs/evaluation.md).
+
+## Requirements
+
+### Requirement: Accurate operational guidance
+Yoke documentation SHALL describe implemented commands, configuration and exit codes and distinguish historical examples and proposed behavior.
+
+#### Scenario: Changed CLI behavior
+- **WHEN** a command or exit status changes
+- **THEN** help, examples and migration guidance are updated together
+
+### Requirement: Accessible implementation evidence
+Yoke SHALL retain lesson history and provide linked architecture, migration, evaluation and decision records. Verification claims MUST distinguish offline mechanics from live model evaluation.
+
+#### Scenario: User follows documentation
+- **WHEN** a reader follows setup and evaluation links from README
+- **THEN** the links resolve and the evidence identifies what was actually verified
+
+## Detailed V1 contract and historical context
+
 # Spec: Operational and architecture documentation — V1
 
 Status: implemented, 2026-11-22. Module ID: `documentation`.
 Depends on the other modules for their shipped behavior; update incrementally.
-Inherits [shared conventions and commands](capability-map.md).
+Inherits [shared conventions and commands](../../capability-map.md).
 
 Baseline descriptions below refer to the pre-implementation review. Current behavior
-and verification limits are documented in [the evaluation guide](../docs/evaluation.md).
+and verification limits are documented in [the evaluation guide](../../../docs/evaluation.md).
 
 ## Objective and review baseline
 
@@ -35,7 +63,7 @@ mixes operational instructions with a lengthy, cumulative lesson history.
 ## Accuracy and user experience
 
 The current README must describe only implemented behavior. Keep proposed behavior
-in `spec/` until its capability ships. Update CLI help and examples in the same change
+in `spec/changes/` until its capability ships. Update CLI help and examples in the same change
 that introduces a flag, result schema, or exit status. Historical material may retain
 old examples if clearly marked with the lesson/version it describes.
 

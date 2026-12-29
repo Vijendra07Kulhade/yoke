@@ -1,10 +1,45 @@
+# execution-limits
+
+## Purpose
+
+Bound HTTP response allocation and apply a cooperative elapsed-time budget to each user turn.
+
+These requirements carry forward the implemented V1 baseline. The original detailed
+contract and its dated verification limits are retained below. Later features and
+current operational guidance are described in [the evaluation guide](../../../docs/evaluation.md).
+
+## Requirements
+
+### Requirement: Response allocation bound
+Yoke SHALL enforce the configured actual-byte response limit on probes and chat, reject excessive bodies with response_too_large and close connections on all exit paths.
+
+#### Scenario: Misleading length header
+- **WHEN** a response exceeds the byte limit despite an absent or misleading Content-Length
+- **THEN** bounded reading detects overflow without buffering the entire body
+
+### Requirement: Cooperative turn deadline
+Yoke SHALL share one monotonic deadline across operations in a turn and check it before and after dispatch. Expired turns MUST fail with run_deadline without committing history or beginning another operation.
+
+#### Scenario: Late handler result
+- **WHEN** a synchronous handler returns after the deadline
+- **THEN** the turn fails without a completed save and no subsequent operation starts
+
+### Requirement: Validated limits and cancellation
+Yoke SHALL validate positive response and timeout settings before network access, apply CLI overrides before environment defaults and stop further dispatch on cancellation.
+
+#### Scenario: Cancelled turn
+- **WHEN** the user interrupts execution
+- **THEN** owned connections close, no unfinished turn is saved and no subsequent calls start
+
+## Detailed V1 contract and historical context
+
 # Spec: Execution limits — V1
 
 Status: implemented, 2026-11-22. Module ID: `execution-limits`. Depends on `execution-core`.
-Inherits [shared conventions and commands](capability-map.md).
+Inherits [shared conventions and commands](../../capability-map.md).
 
 Baseline descriptions below refer to the pre-implementation review. Current behavior
-and verification limits are documented in [the evaluation guide](../docs/evaluation.md).
+and verification limits are documented in [the evaluation guide](../../../docs/evaluation.md).
 
 ## Objective and review baseline
 

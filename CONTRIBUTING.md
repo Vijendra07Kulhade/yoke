@@ -79,3 +79,60 @@ the verified artifacts. Never commit credentials. GitHub private vulnerability
 reporting also needs to be enabled in repository settings.
 
 Metadata follows the [Python Packaging User Guide](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/).
+
+## Optional memory development
+
+Use Python 3.11+ and a fresh virtual environment. With sibling `memory-svc` and
+Yoke checkouts, install both into the same environment.
+
+```sh
+python -m pip install -e '../memory-svc[mem0]' -e '.[mem-base,mcp]'
+python -m pip check
+python -m yoke memory --help
+```
+
+To verify dependency declarations and packaged resources using local wheels,
+install `build` in your development environment and run the following. Both
+projects are built locally. The test constrains mem-base to its wheel while
+requesting only Yoke's extra. Other dependencies come from your package index.
+
+```sh
+python scripts/check_memory_distribution.py --mem-base ../memory-svc
+```
+
+Use `--output-dir /path/to/empty-directory` to retain the wheels and clean test
+interpreter. The checker also verifies base installation and combined MCP extras.
+
+The ordinary unittest suite requires no database, Docker or inference service.
+The following checks explicitly create isolated Docker resources. Their cleanup
+removes only uniquely named test containers and volumes.
+
+```sh
+python scripts/check_memory_integration.py --local
+python scripts/check_memory_integration.py --external
+```
+
+These check setup with a synthetic model-readiness server. To exercise extraction,
+recall, correction and deletion through the real SDK and PostgreSQL with scripted
+model responses, use the contract mode. This verifies the module boundary without
+making an inference-quality claim.
+
+```sh
+python scripts/check_memory_integration.py --local --contract
+python scripts/check_memory_integration.py --external --contract
+```
+
+For actual extraction,
+select already installed models and opt into live tests.
+
+```sh
+python scripts/check_memory_integration.py --local --live \
+  --llm-model mistral:latest --embedder-model nomic-embed-text:latest
+python scripts/check_memory_integration.py --external --live \
+  --llm-model mistral:latest --embedder-model nomic-embed-text:latest
+```
+
+For installation-level verification, run these scripts using the retained clean
+interpreter from the wheel check. Live tests check facts from both extraction
+sections, cross-process recall, scope isolation, restart, correction and deletion.
+See [memory operations](docs/memory.md) for configuration and limits.

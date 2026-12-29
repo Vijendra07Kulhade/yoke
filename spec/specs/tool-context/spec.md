@@ -1,10 +1,45 @@
+# tool-context
+
+## Purpose
+
+Keep model-facing tool feedback within the configured character budget while preserving execution outcomes and complete exchanges.
+
+These requirements carry forward the implemented V1 baseline. The original detailed
+contract and its dated verification limits are retained below. Later features and
+current operational guidance are described in [the evaluation guide](../../../docs/evaluation.md).
+
+## Requirements
+
+### Requirement: Bounded ordered feedback
+Yoke SHALL reserve minimal feedback before dispatch, project oversized results into valid bounded envelopes and retain matching call IDs, order and original execution outcomes.
+
+#### Scenario: Impossible batch budget
+- **WHEN** minimal envelopes for a batch cannot fit
+- **THEN** the runner stops with context_budget before any handler in that batch executes
+
+### Requirement: Whole-turn history and guidance
+Yoke SHALL trim history only by whole completed turns, retain all active call/result pairs and avoid persisting injected guidance in user messages.
+
+#### Scenario: History exceeds budget
+- **WHEN** completed tool-assisted history exceeds available context
+- **THEN** whole turns are omitted from the model request while disk history remains intact
+
+### Requirement: Ranged reads and repeated batches
+Yoke SHALL preserve file policy for ranged reads and rebalance owned feedback from original outcomes across later batches without rerunning handlers. Projection metadata MUST identify truncation and partial lines honestly.
+
+#### Scenario: Later tool batch
+- **WHEN** another tool batch needs space after earlier feedback filled the budget
+- **THEN** owned feedback is reprojected within budget with intact call order and original outcomes
+
+## Detailed V1 contract and historical context
+
 # Spec: Tool feedback and context budgets — V1
 
 Status: implemented, 2026-11-22. Module ID: `tool-context`. Depends on `execution-core`.
-Inherits [shared conventions and commands](capability-map.md).
+Inherits [shared conventions and commands](../../capability-map.md).
 
 Baseline descriptions below refer to the pre-implementation review. Current behavior
-and verification limits are documented in [the evaluation guide](../docs/evaluation.md).
+and verification limits are documented in [the evaluation guide](../../../docs/evaluation.md).
 
 ## Objective and review baseline
 

@@ -75,3 +75,7 @@ are development resources and are not installed with the CLI. Local state, cache
 and agent configuration are excluded from release artifacts.
 
 Licensed under the [MIT License](LICENSE).
+
+Optional project memory is available through `yoke[mem-base]`, with Docker-managed
+PostgreSQL or an external database. Extraction runs only on explicit request.
+See [memory setup and operations](docs/memory.md).

@@ -1,10 +1,38 @@
+# trace-inspection
+
+## Purpose
+
+Allow partial session trace inspection despite invalid neighboring files while retaining strict direct lookup.
+
+These requirements carry forward the implemented V1 baseline. The original detailed
+contract and its dated verification limits are retained below. Later features and
+current operational guidance are described in [the evaluation guide](../../../docs/evaluation.md).
+
+## Requirements
+
+### Requirement: Resilient session lookup
+Yoke SHALL isolate invalid trace candidates during session inspection and return healthy matching traces in deterministic order with safe diagnostics and an incomplete flag.
+
+#### Scenario: Malformed neighbor
+- **WHEN** a session has healthy traces beside a truncated or unsafe candidate
+- **THEN** healthy matching events remain inspectable and the result is incomplete
+
+### Requirement: Strict lookup and safe output
+Yoke SHALL reject corrupt direct trace lookups, keep stdout parseable JSONL and emit only safe warnings on stderr. CLI exit statuses SHALL distinguish complete, incomplete and failed inspection.
+
+#### Scenario: Incomplete matching events
+- **WHEN** inspection returns matching events while skipping an invalid candidate
+- **THEN** the CLI exits with status 4 and warnings reveal no arbitrary filenames or payloads
+
+## Detailed V1 contract and historical context
+
 # Spec: Resilient trace inspection — V1
 
 Status: implemented, 2026-11-22. Module ID: `trace-inspection`.
-Inherits [shared conventions and commands](capability-map.md).
+Inherits [shared conventions and commands](../../capability-map.md).
 
 Baseline descriptions below refer to the pre-implementation review. Current behavior
-and verification limits are documented in [the evaluation guide](../docs/evaluation.md).
+and verification limits are documented in [the evaluation guide](../../../docs/evaluation.md).
 
 ## Objective and review baseline
 

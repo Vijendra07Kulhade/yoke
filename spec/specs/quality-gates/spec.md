@@ -1,10 +1,38 @@
+# quality-gates
+
+## Purpose
+
+Maintain reproducible offline engineering checks and distinguish them from opt-in live model evaluation.
+
+These requirements carry forward the implemented V1 baseline. The original detailed
+contract and its dated verification limits are retained below. Later features and
+current operational guidance are described in [the evaluation guide](../../../docs/evaluation.md).
+
+## Requirements
+
+### Requirement: Reproducible offline checks
+Yoke SHALL provide reproducible development tooling and offline regression, adapter contract, lint and type checks without requiring inference services or credentials.
+
+#### Scenario: Clean developer environment
+- **WHEN** a developer installs the documented development tools
+- **THEN** the documented offline gates run without configuring a model
+
+### Requirement: Honest live evaluation
+Yoke SHALL keep live evaluation opt-in and report factual outcomes, unsupported capabilities and missing usage explicitly. Default reports MUST exclude prompts, answers, file contents, credentials and endpoints.
+
+#### Scenario: Unsupported live capability
+- **WHEN** a selected model cannot perform a fixture capability
+- **THEN** evaluation reports unsupported separately from task failure and makes no invented usage claim
+
+## Detailed V1 contract and historical context
+
 # Spec: Engineering quality gates and evaluations — V1
 
 Status: implemented, 2026-11-22. Module ID: `quality-gates`.
-Inherits [shared conventions](capability-map.md).
+Inherits [shared conventions](../../capability-map.md).
 
 Baseline descriptions below refer to the pre-implementation review. Current behavior
-and verification limits are documented in [the evaluation guide](../docs/evaluation.md).
+and verification limits are documented in [the evaluation guide](../../../docs/evaluation.md).
 
 ## Objective and baseline
 

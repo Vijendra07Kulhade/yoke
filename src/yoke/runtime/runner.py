@@ -118,7 +118,9 @@ class TurnRunner:
         turn = self._trace.turn_started() if self._trace is not None else None
         try:
             budget.check()
-            builder = self._context_builder.for_turn(ModelRequest(messages, tools=definitions))
+            builder = self._context_builder.for_turn(
+                ModelRequest(messages, tools=definitions), context=budget
+            )
             for iteration in range(1, self._max_iterations + 1):
                 budget.check()
                 context = builder.build(ModelRequest(messages, tools=definitions), history=history)

@@ -13,7 +13,7 @@ def build_parser() -> argparse.ArgumentParser:
         "command",
         nargs="?",
         default="start",
-        help="start, list, resume ID, events ID, edit PATH, backup/restore/verify-backup ARCHIVE, ask/agent PROMPT",
+        help="start, list, resume ID, events ID, edit PATH, backup/restore/verify-backup ARCHIVE, ask/agent PROMPT, memory --help",
     )
     parser.add_argument(
         "argument",
