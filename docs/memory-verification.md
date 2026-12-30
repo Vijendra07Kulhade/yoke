@@ -21,7 +21,7 @@ Yoke 0.1.0 wheel, with the sibling mem-base 0.1.0 package and Mem0 2.2.1.
   project facts in both sections. Extraction, cross-process recall, project
   isolation, restart, correction and deletion passed.
 
-## Incomplete live acceptance
+## Initial live acceptance failures
 
 The stronger fixture uses the latest exchange's phrase “that project” to refer to
 an earlier turn. Both sections are submitted, but the existing Mistral model
@@ -34,7 +34,7 @@ The installed Gemma model returned an uncertain SDK extraction outcome, so its
 lifecycle did not complete either.
 
 The same stronger fixture did not pass from the installed wheel in local or
-external mode. Task 5.1 remains open. A successful installation or deterministic
+external mode. Task 5.1 remained open at that stage. A successful installation or deterministic
 adapter test does not establish extraction quality.
 
 No additional models were downloaded. Tests use synthetic session content and
@@ -43,9 +43,7 @@ containers and volumes. The local inference stack also reports missing optional
 spaCy models. They are not required by the declared memory extra, and the passing
 local lifecycle ran without them.
 
-The next review should decide whether to improve structured-session extraction in
-mem-base or qualify a model that reliably handles this input. Do not archive the
-change as fully verified while this acceptance check remains open.
+Those failures led to the mem-base conversation-context change described below.
 
 ## Yoke module review
 
@@ -61,3 +59,19 @@ and PostgreSQL with a scripted Ollama-compatible endpoint. It asserts that the
 SDK request includes both session sections and supplies deterministic extraction
 results and vectors. This covers module wiring independently of model behavior.
 It does not replace the open live reference-resolution acceptance check.
+
+
+## Resolved live acceptance
+
+The mem-base change preserve-conversation-context applies shared context guidance
+to the active Mem0 2.2 path and clarifies existing classification rules. The rebuilt
+mem-base 0.1.0 wheel was installed into the clean Yoke wheel-test environment.
+Using Mem0 2.2.1, existing Mistral and Nomic models and temperature zero, both local
+and external live lifecycles passed with the unchanged Yoke reference-resolution
+assertion. They covered both sections, cross-process recall, project isolation,
+restart, correction and deletion. The direct library suite separately passed clear
+and ambiguous references plus its existing tenancy/taxonomy case.
+
+Task 5.1 is now complete. All 17 Yoke tasks have passed their checks. The 448 offline
+Yoke tests also pass with the updated library. These results qualify the tested
+model/configuration and do not establish universal extraction quality.

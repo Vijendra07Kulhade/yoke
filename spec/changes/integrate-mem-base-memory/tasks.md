@@ -29,5 +29,5 @@
 
 ## 5. End-to-end verification
 
-- [ ] 5.1 Run opt-in live extraction with facts found separately in latest_exchange and previous_context. Verify both are recalled across processes in local and external modes, including reference resolution, restart, scope isolation, correction and deletion.
+- [x] 5.1 Run opt-in live extraction with facts found separately in latest_exchange and previous_context. Verify both are recalled across processes in local and external modes, including reference resolution, restart, scope isolation, correction and deletion.
 - [x] 5.2 Run existing offline gates and distribution checks. Record which Docker and model checks ran or were skipped and verify fixture cleanup preserves unrelated databases and volumes.
